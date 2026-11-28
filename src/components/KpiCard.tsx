@@ -8,7 +8,7 @@ import { formatSignedPercent } from '@/lib/format';
 export type KpiAccent = 'brand' | 'amber' | 'rose' | 'emerald' | 'sky';
 
 const ACCENTS: Record<KpiAccent, { text: string; glow: string; spark: string }> = {
-  brand: { text: 'text-brand-600 dark:text-brand-300', glow: 'from-brand-500/12', spark: '#6366f1' },
+  brand: { text: 'text-brand-700 dark:text-brand-300', glow: 'from-brand-500/12', spark: '#0f766e' },
   amber: { text: 'text-amber-600 dark:text-amber-300', glow: 'from-amber-500/12', spark: '#f59e0b' },
   rose: { text: 'text-rose-600 dark:text-rose-300', glow: 'from-rose-500/12', spark: '#f43f5e' },
   emerald: { text: 'text-emerald-600 dark:text-emerald-300', glow: 'from-emerald-500/12', spark: '#10b981' },

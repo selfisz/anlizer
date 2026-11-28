@@ -11,8 +11,8 @@ export const REGION_SHORT: Record<RegionId, string> = {
 };
 
 export const REGION_COLORS: Record<RegionId, string> = {
-  R1: '#6366f1',
-  R2: '#f59e0b',
+  R1: '#0f766e',
+  R2: '#c2783a',
 };
 
 export const MONTH_NAMES = [

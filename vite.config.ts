@@ -33,8 +33,8 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait-primary',
-        background_color: '#f6f7fb',
-        theme_color: '#4f46e5',
+        background_color: '#f4f6f3',
+        theme_color: '#0f766e',
         categories: ['finance', 'business', 'productivity'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
