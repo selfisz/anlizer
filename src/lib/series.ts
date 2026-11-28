@@ -11,8 +11,7 @@ export const METRIC_DEFINITIONS: MetricDefinition[] = [
     unit: 'PLN',
     description: 'RAZEM + ZWROTY — skala obsłużonego obrotu',
   },
-  { key: 'net', label: 'Wartość netto', shortLabel: 'Netto', unit: 'PLN', description: 'RAZEM − ZWROTY' },
-  { key: 'commission', label: 'Prowizyjne', shortLabel: 'Prow.', unit: 'PLN', description: 'Wpłaty objęte prowizją' },
+  { key: 'commission', label: 'Prowizyjne', shortLabel: 'Prow.', unit: 'PLN', description: 'Wpłaty objęte prowizją — realny zarobek' },
   {
     key: 'noCommission',
     label: 'Bezprowizyjne',

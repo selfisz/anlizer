@@ -31,7 +31,7 @@ export interface MonthMetrics extends MonthEntry {
   total: number;
   /** RAZEM WSZYSTKO = RAZEM + ZWROTY */
   grandTotal: number;
-  /** Wartość netto = RAZEM − ZWROTY */
+  /** Wewnętrzne: RAZEM − ZWROTY (nie pokazujemy jako „netto” w UI działu) */
   net: number;
   /** RAZEM / ZDP */
   avgTransfer: number;
@@ -100,7 +100,6 @@ export interface AggregateMetrics {
 export type MetricKey =
   | 'total'
   | 'grandTotal'
-  | 'net'
   | 'commission'
   | 'noCommission'
   | 'refunds'

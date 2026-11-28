@@ -34,11 +34,11 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
       format: (v) => formatCurrency(v, 0),
     },
     {
-      key: 'net',
-      label: 'Wartość netto',
-      hint: 'RAZEM − ZWROTY',
-      r1: r1.net,
-      r2: r2.net,
+      key: 'commission',
+      label: 'Prowizyjne',
+      hint: 'wpłaty objęte prowizją — realny zarobek',
+      r1: r1.commission,
+      r2: r2.commission,
       format: (v) => formatCurrency(v, 0),
     },
     {
@@ -156,8 +156,8 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
                   {formatCurrency(metricsAgg.total, 0)}
                 </p>
                 <p className="mt-2 text-sm text-ink-muted">
-                  wpłaty · {formatInteger(metricsAgg.transfers)} przelewów · netto{' '}
-                  {formatCurrency(metricsAgg.net, 0)}
+                  wpłaty · {formatInteger(metricsAgg.transfers)} przelewów · prowizyjne{' '}
+                  {formatCurrency(metricsAgg.commission, 0)}
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-2">
