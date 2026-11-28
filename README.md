@@ -12,20 +12,18 @@ bez backendu, bez wysyłania danych na zewnątrz.
 | BEZPROWIZYJNE | wpłaty bez prowizji |
 | RAZEM | PROWIZYJNE + BEZPROWIZYJNE |
 | ZWROTY | kwota zwrotów zaksięgowanych w miesiącu |
-| RAZEM WSZYSTKO | RAZEM + ZWROTY — skala obsłużonego obrotu, **nie** wartość netto |
+| RAZEM WSZYSTKO | RAZEM + ZWROTY — skala obsłużonego obrotu (rośnie także ze zwrotami) |
 | ZDP | liczba przelewów w miesiącu |
 
-Wartość netto (RAZEM − ZWROTY) jest pokazywana osobno, bo RAZEM WSZYSTKO rośnie wraz ze zwrotami
-i w miesiącu z dużą liczbą zwrotów wygląda jak sukces.
+W dziale nie używamy określenia „wartość netto”. Opieramy się na **prowizyjnych** jako mierze
+realnego zarobku; bezprowizyjne to ruch bez zarobku, a zwroty są najmniej pożądane. RAZEM WSZYSTKO
+sam w sobie nie jest sukcesem, bo rośnie wraz ze zwrotami.
 
 ## Co jest w aplikacji
 
-**Pulpit** — osiem kart KPI (wpłaty razem, zwroty, stopa zwrotów, liczba przelewów, średnia wartość
-przelewu, udział bezprowizyjnych, wartość netto, zwroty na przelew), każda z dynamiką m/m, wykresem
-przebiegu i rozbiciem na rejony. Nad kartami stały wynik kontroli spójności danych (RAZEM =
-PROWIZYJNE + BEZPROWIZYJNE oraz RAZEM WSZYSTKO = RAZEM + ZWROTY). Pod kartami trend miesięczny
-z przełącznikiem metryki, wykres wpłat wobec obrotu obsłużonego, zwroty ze stopą zwrotów i pasmami
-alertowymi, lista alertów progowych oraz porównanie rejonów.
+**Porównanie** — wnioski do działania (jakość egzekucji, co poprawić), porównanie Rejon I vs II,
+miesiąc po miesiącu oraz kluczowe wykresy. Reguła odczytu: prowizyjne = zarobek, bezprowizyjne =
+ruch bez zarobku, zwroty = najgorszy koszt.
 
 **Wykresy** — struktura prowizyjne/bezprowizyjne, wolumen wobec wartości jednostkowej, narastająco YTD,
 wkład miesięcy w wynik okresu, ujęcie kwartalne (z przełącznikiem „średnio na miesiąc” dla niepełnych

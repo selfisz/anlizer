@@ -21,7 +21,13 @@ interface RegionComparisonProps {
 export const RegionComparison = ({ r1, r2 }: RegionComparisonProps) => {
   const rows: ComparisonRow[] = [
     { label: 'RAZEM — wpłaty', hint: 'PROWIZYJNE + BEZPROWIZYJNE', r1: r1.total, r2: r2.total, format: (v) => formatCurrency(v, 0) },
-    { label: 'Wartość netto', hint: 'RAZEM − ZWROTY', r1: r1.net, r2: r2.net, format: (v) => formatCurrency(v, 0) },
+    {
+      label: 'Prowizyjne',
+      hint: 'wpłaty objęte prowizją — realny zarobek',
+      r1: r1.commission,
+      r2: r2.commission,
+      format: (v) => formatCurrency(v, 0),
+    },
     {
       label: 'Zwroty',
       hint: 'kwota zwrotów w okresie',

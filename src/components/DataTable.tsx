@@ -19,7 +19,6 @@ type SortKey =
   | 'refunds'
   | 'grandTotal'
   | 'transfers'
-  | 'net'
   | 'avgTransfer'
   | 'refundRate'
   | 'refundsPerTransfer'
@@ -45,7 +44,6 @@ const COLUMNS: ColumnDefinition[] = [
   { key: 'refunds', label: 'Zwroty', align: 'right', render: (row) => formatNumber(row.refunds) },
   { key: 'grandTotal', label: 'RAZEM WSZYSTKO', align: 'right', render: (row) => formatNumber(row.grandTotal) },
   { key: 'transfers', label: 'ZDP', title: 'Liczba przelewów', align: 'right', render: (row) => formatInteger(row.transfers) },
-  { key: 'net', label: 'Netto', title: 'RAZEM − ZWROTY', align: 'right', render: (row) => formatNumber(row.net) },
   { key: 'avgTransfer', label: 'Śr. przelew', title: 'RAZEM / ZDP', align: 'right', render: (row) => formatNumber(row.avgTransfer) },
   { key: 'refundRate', label: 'Stopa zwr.', title: 'ZWROTY / RAZEM', align: 'right', render: (row) => formatPercent(row.refundRate) },
   {
@@ -206,7 +204,6 @@ export const DataTable = ({ rows, region }: DataTableProps) => {
               <td className="tabular px-3 py-2.5 text-right">{formatNumber(totals.refunds)}</td>
               <td className="tabular px-3 py-2.5 text-right">{formatNumber(totals.grandTotal)}</td>
               <td className="tabular px-3 py-2.5 text-right">{formatInteger(totals.transfers)}</td>
-              <td className="tabular px-3 py-2.5 text-right">{formatNumber(totals.net)}</td>
               <td className="tabular px-3 py-2.5 text-right">{formatNumber(totals.avgTransfer)}</td>
               <td className="tabular px-3 py-2.5 text-right">{formatPercent(totals.refundRate)}</td>
               <td className="tabular px-3 py-2.5 text-right">{formatNumber(totals.refundsPerTransfer)}</td>

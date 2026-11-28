@@ -14,9 +14,9 @@ export const PaymentsVsRefundsChart = ({ data }: PaymentsVsRefundsChartProps) =>
 
   return (
     <ChartFrame
-      title="Wpłaty a obrót obsłużony"
-      subtitle="Odstęp między RAZEM WSZYSTKO a RAZEM to kwota zwrotów — im szersze pasmo, tym więcej pracy bez wpływu netto."
-      insight="RAZEM WSZYSTKO rośnie, gdy rosną zwroty, więc sam w sobie wygląda jak sukces. Dlatego obok pokazujemy wartość netto (RAZEM − ZWROTY)."
+      title="Prowizyjne a obrót obsłużony"
+      subtitle="Odstęp między RAZEM WSZYSTKO a RAZEM to zwroty. Linia prowizyjnych pokazuje realny zarobek w egzekucji."
+      insight="RAZEM WSZYSTKO rośnie także ze zwrotami, więc sam w sobie wygląda jak sukces. Opieramy się na prowizyjnych — to kwoty, które budują wynik."
       height={300}
     >
       <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
@@ -25,7 +25,7 @@ export const PaymentsVsRefundsChart = ({ data }: PaymentsVsRefundsChartProps) =>
             <stop offset="0%" stopColor={palette.refunds} stopOpacity={0.35} />
             <stop offset="100%" stopColor={palette.refunds} stopOpacity={0.04} />
           </linearGradient>
-          <linearGradient id="gradTotal" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="gradCommission" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={palette.commission} stopOpacity={0.55} />
             <stop offset="100%" stopColor={palette.commission} stopOpacity={0.06} />
           </linearGradient>
@@ -53,19 +53,19 @@ export const PaymentsVsRefundsChart = ({ data }: PaymentsVsRefundsChartProps) =>
           type="monotone"
           dataKey="total"
           name="RAZEM (wpłaty)"
-          stroke={palette.commission}
-          strokeWidth={2.5}
-          fill="url(#gradTotal)"
+          stroke={palette.accent}
+          strokeWidth={2}
+          fill="none"
+          strokeDasharray="5 4"
           animationDuration={650}
         />
         <Area
           type="monotone"
-          dataKey="net"
-          name="Netto (RAZEM − ZWROTY)"
-          stroke={palette.net}
-          strokeWidth={2}
-          strokeDasharray="5 4"
-          fill="none"
+          dataKey="commission"
+          name="Prowizyjne"
+          stroke={palette.commission}
+          strokeWidth={2.5}
+          fill="url(#gradCommission)"
           animationDuration={650}
         />
       </AreaChart>
