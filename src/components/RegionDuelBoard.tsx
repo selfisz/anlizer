@@ -157,26 +157,25 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
                 </p>
                 <p className="mt-2 text-sm text-ink-muted">
                   {formatInteger(metricsAgg.transfers)} przelewów · prowizyjne{' '}
-                  {formatCurrency(metricsAgg.commission, 0)} · bezprowizyjne{' '}
-                  {formatCurrency(metricsAgg.noCommission, 0)}
+                  {formatCurrency(metricsAgg.commission, 0)}
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="chip bg-amber-500/12 text-amber-900 dark:text-amber-100">
+                  <span className="chip border border-line bg-surface-muted text-ink-muted">
                     bezprowizyjne {formatCurrency(metricsAgg.noCommission, 0)}
                   </span>
-                  <span className="chip bg-surface-muted text-ink-muted">
+                  <span className="chip border border-line bg-surface-muted text-ink-muted">
                     stopa zwrotów {formatPercent(metricsAgg.refundRate)}
                   </span>
-                  <span className="chip bg-surface-muted text-ink-muted">
+                  <span className="chip border border-line bg-surface-muted text-ink-muted">
                     śr. przelew {formatCurrency(metricsAgg.avgTransfer, 0)}
                   </span>
                   {isLeader ? (
                     <span
-                      className="chip text-white"
+                      className="chip border border-transparent text-white"
                       style={{ background: REGION_COLORS[region] }}
                     >
-                      wyższy wolumen
+                      więcej wpłat
                       {volumeGap !== null ? ` · ${formatSignedPercent(volumeGap).replace('+', '')}` : ''}
                     </span>
                   ) : null}
