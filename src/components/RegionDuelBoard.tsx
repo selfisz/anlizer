@@ -168,6 +168,9 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
                     stopa zwrotów {formatPercent(metricsAgg.refundRate)}
                   </span>
                   <span className="chip border border-line bg-surface-muted text-ink-muted">
+                    kwity zwrotu {formatCurrency(metricsAgg.refunds, 0)}
+                  </span>
+                  <span className="chip border border-line bg-surface-muted text-ink-muted">
                     śr. przelew {formatCurrency(metricsAgg.avgTransfer, 0)}
                   </span>
                   {isLeader ? (
