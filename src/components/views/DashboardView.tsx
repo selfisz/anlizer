@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown } from 'lucide-react';
 import { AlertsPanel } from '@/components/AlertsPanel';
+import { InsightsPanel } from '@/components/InsightsPanel';
 import { MonthDuelStrip } from '@/components/MonthDuelStrip';
 import { RegionDuelBoard } from '@/components/RegionDuelBoard';
 import { AnomalyHeatmap } from '@/components/charts/AnomalyHeatmap';
@@ -13,6 +14,7 @@ import { ScatterCorrelationChart } from '@/components/charts/ScatterCorrelationC
 import { StructureChart } from '@/components/charts/StructureChart';
 import { VolumeValueChart } from '@/components/charts/VolumeValueChart';
 import { YtdChart } from '@/components/charts/YtdChart';
+import { buildInsightReport } from '@/lib/insights';
 import type { Analysis } from '@/lib/analysis';
 import type { MetricKey, ThresholdConfig } from '@/types';
 
@@ -28,6 +30,7 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
   const [moreOpen, setMoreOpen] = useState(false);
   const [perMonth, setPerMonth] = useState(false);
   const quarterPoints = buildQuarterPoints(analysis.quarters);
+  const insights = useMemo(() => buildInsightReport(analysis), [analysis]);
 
   return (
     <div className="space-y-5">
@@ -51,6 +54,8 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
         </p>
       </div>
 
+      {!analysis.isEmpty ? <InsightsPanel report={insights} /> : null}
+
       {showRegionSplit ? (
         <>
           <RegionDuelBoard r1={byRegion.R1} r2={byRegion.R2} />
@@ -67,23 +72,17 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
 
       <section className="space-y-3">
         <div>
-          <h3 className="font-display text-base font-semibold text-ink">Wspólne trendy obu rejonów</h3>
+          <h3 className="font-display text-base font-semibold text-ink">Dowody w liczbach</h3>
           <p className="mt-1 text-sm text-ink-muted">
-            Te same osie, dwie serie — bez przechodzenia do osobnej zakładki.
+            Tylko kluczowe wykresy pod wnioski: trend prowizyjnych i zachowanie zwrotów.
           </p>
         </div>
         <MonthlyTrendChart data={analysis.pivot} metric={metric} regions={analysis.regions} />
         <div className="grid gap-5 xl:grid-cols-2">
           <RefundRateChart data={monthly} regions={analysis.regions} thresholds={thresholds} />
-          <PaymentsVsRefundsChart data={monthly} />
+          <AlertsPanel alerts={analysis.alerts} />
         </div>
-        {showRegionSplit ? <RegionShareChart data={analysis.monthly} /> : null}
       </section>
-
-      <div className="grid gap-5 xl:grid-cols-2">
-        <AlertsPanel alerts={analysis.alerts} />
-        <YtdChart data={analysis.monthly} regions={analysis.regions} />
-      </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <button
@@ -93,8 +92,8 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
           aria-expanded={moreOpen}
         >
           <div>
-            <p className="text-sm font-semibold text-ink">Więcej wykresów</p>
-            <p className="text-xs text-ink-muted">struktura, kwartały, korelacja ZDP, mapa anomalii</p>
+            <p className="text-sm font-semibold text-ink">Więcej wykresów diagnostycznych</p>
+            <p className="text-xs text-ink-muted">struktura, YTD, kwartały, korelacja, mapa anomalii</p>
           </div>
           <ChevronDown
             size={18}
@@ -104,18 +103,23 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
         {moreOpen ? (
           <div className="animate-fade-up space-y-5 border-t border-line p-4 sm:p-5">
             <div className="grid gap-5 xl:grid-cols-2">
+              <PaymentsVsRefundsChart data={monthly} />
+              {showRegionSplit ? <RegionShareChart data={analysis.monthly} /> : <YtdChart data={analysis.monthly} regions={analysis.regions} />}
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
               <StructureChart data={analysis.monthly} />
               <VolumeValueChart data={analysis.monthly} />
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
+              <YtdChart data={analysis.monthly} regions={analysis.regions} />
               <QuarterChart
                 data={quarterPoints}
                 regions={analysis.regions}
                 perMonth={perMonth}
                 onTogglePerMonth={() => setPerMonth((current) => !current)}
               />
-              <ScatterCorrelationChart series={analysis.scatter} />
             </div>
+            <ScatterCorrelationChart series={analysis.scatter} />
             <AnomalyHeatmap rows={analysis.heatmap} />
           </div>
         ) : null}
