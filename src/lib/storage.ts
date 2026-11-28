@@ -1,4 +1,4 @@
-import type { MonthEntry, ThemeMode, ThresholdConfig } from '@/types';
+import type { MonthEntry, ThemePreference, ThresholdConfig } from '@/types';
 import { createSeedData } from '@/data/seed';
 import { DEFAULT_THRESHOLDS } from './thresholds';
 
@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   data: `${PREFIX}:data`,
   theme: `${PREFIX}:theme`,
   thresholds: `${PREFIX}:thresholds`,
+  iosTipDismissed: `${PREFIX}:ios-tip-dismissed`,
 } as const;
 
 const readJson = <T,>(key: string): T | null => {
@@ -62,19 +63,35 @@ export const clearEntries = (): void => {
   }
 };
 
-export const loadTheme = (): ThemeMode => {
+export const loadThemePreference = (): ThemePreference => {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEYS.theme);
-    if (stored === 'dark' || stored === 'light') return stored;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (stored === 'dark' || stored === 'light' || stored === 'system') return stored;
+    return 'system';
   } catch {
-    return 'light';
+    return 'system';
   }
 };
 
-export const saveTheme = (theme: ThemeMode): void => {
+export const saveThemePreference = (theme: ThemePreference): void => {
   try {
     window.localStorage.setItem(STORAGE_KEYS.theme, theme);
+  } catch {
+    /* nic do zrobienia */
+  }
+};
+
+export const isIosTipDismissed = (): boolean => {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.iosTipDismissed) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const dismissIosTip = (): void => {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.iosTipDismissed, '1');
   } catch {
     /* nic do zrobienia */
   }

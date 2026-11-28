@@ -3,11 +3,13 @@ import { FilterBar } from '@/components/FilterBar';
 import type { FilterState } from '@/components/FilterBar';
 import { DataTable } from '@/components/DataTable';
 import { Header } from '@/components/layout/Header';
+import { IosInstallTip } from '@/components/layout/IosInstallTip';
 import { MobileTabBar, TABS, TabNav } from '@/components/layout/TabNav';
 import { UpdateToast } from '@/components/layout/UpdateToast';
 import { ChartsView } from '@/components/views/ChartsView';
 import { DashboardView } from '@/components/views/DashboardView';
 import { DataView } from '@/components/views/DataView';
+import { SettingsView } from '@/components/views/SettingsView';
 import { MONTH_NAMES, REGION_LABELS, SEED_YEAR } from '@/data/seed';
 import { useDataset } from '@/hooks/useDataset';
 import { useIsOnline } from '@/hooks/useMediaQuery';
@@ -25,8 +27,10 @@ const DEFAULT_FILTER: FilterState = {
   metric: 'total',
 };
 
+const FILTER_HIDDEN: ViewId[] = ['dane', 'ustawienia'];
+
 export const App = () => {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, preference, setPreference, toggleTheme } = useTheme();
   const dataset = useDataset();
   const online = useIsOnline();
   const pwa = usePwa();
@@ -66,10 +70,16 @@ export const App = () => {
         }`;
 
   const showRegionSplit = filter.region === 'ALL';
+  const showFilters = !FILTER_HIDDEN.includes(view);
 
   return (
-    <ThemeProvider theme={theme} toggleTheme={toggleTheme}>
-      <div className="relative z-10 min-h-dvh pb-24 lg:pb-10">
+    <ThemeProvider
+      theme={theme}
+      preference={preference}
+      setPreference={setPreference}
+      toggleTheme={toggleTheme}
+    >
+      <div className="relative z-10 min-h-dvh pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-10">
         <Header
           periodLabel={periodLabel}
           online={online}
@@ -77,15 +87,18 @@ export const App = () => {
           onInstall={() => void pwa.promptInstall()}
         />
 
-        <main className="mx-auto max-w-[1500px] space-y-5 px-3 py-5 sm:px-5 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <main
+          className="mx-auto max-w-[1500px] space-y-5 px-3 py-5 sm:px-5 lg:px-8"
+          style={{ paddingLeft: 'max(0.75rem, env(safe-area-inset-left))', paddingRight: 'max(0.75rem, env(safe-area-inset-right))' }}
+        >
+          <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
             <TabNav active={view} onChange={setView} />
-            <p className="hidden text-xs text-ink-muted lg:block">
+            <p className="text-xs text-ink-muted">
               {TABS.find((tab) => tab.id === view)?.label} · dane lokalne, bez backendu
             </p>
           </div>
 
-          {view !== 'dane' ? (
+          {showFilters ? (
             <FilterBar
               value={filter}
               years={dataset.years}
@@ -95,7 +108,7 @@ export const App = () => {
             />
           ) : null}
 
-          {analysis.isEmpty && view !== 'dane' ? (
+          {analysis.isEmpty && showFilters ? (
             <div className="card card-pad animate-fade-in text-center">
               <p className="text-sm font-medium text-ink">Brak danych w wybranym zakresie</p>
               <p className="mt-1 text-xs text-ink-muted">
@@ -118,12 +131,17 @@ export const App = () => {
                 <DataView
                   entries={dataset.entries}
                   defaultYear={filter.year}
-                  thresholds={dataset.thresholds}
                   onUpsert={dataset.upsertEntry}
                   onRemove={dataset.removeEntry}
                   onImport={dataset.importEntries}
                   onReset={dataset.resetToSeed}
+                />
+              ) : null}
+              {view === 'ustawienia' ? (
+                <SettingsView
+                  thresholds={dataset.thresholds}
                   onThresholdsChange={dataset.setThresholds}
+                  standalone={pwa.installed}
                 />
               ) : null}
             </div>
@@ -136,6 +154,7 @@ export const App = () => {
         </main>
 
         <MobileTabBar active={view} onChange={setView} />
+        <IosInstallTip />
         <UpdateToast
           needRefresh={pwa.needRefresh}
           offlineReady={pwa.offlineReady}

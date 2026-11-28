@@ -42,7 +42,9 @@ export const usePwa = () => {
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
-    if (window.matchMedia('(display-mode: standalone)').matches) setInstalled(true);
+    const iosStandalone =
+      'standalone' in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    if (window.matchMedia('(display-mode: standalone)').matches || iosStandalone) setInstalled(true);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
