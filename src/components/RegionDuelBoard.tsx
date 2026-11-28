@@ -42,6 +42,15 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
       format: (v) => formatCurrency(v, 0),
     },
     {
+      key: 'noCommission',
+      label: 'Bezprowizyjne',
+      hint: `kwota bez zarobku · udział ${formatPercent(r1.noCommissionShare, 2)} / ${formatPercent(r2.noCommissionShare, 2)}`,
+      r1: r1.noCommission,
+      r2: r2.noCommission,
+      format: (v) => formatCurrency(v, 0),
+      lowerIsBetter: true,
+    },
+    {
       key: 'refunds',
       label: 'Zwroty',
       hint: 'kwota w okresie',
@@ -74,15 +83,6 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
       r1: r1.avgTransfer,
       r2: r2.avgTransfer,
       format: (v) => formatCurrency(v),
-    },
-    {
-      key: 'noComm',
-      label: 'Bezprowizyjne',
-      hint: 'udział w RAZEM',
-      r1: r1.noCommissionShare,
-      r2: r2.noCommissionShare,
-      format: (v) => formatPercent(v, 2),
-      lowerIsBetter: true,
     },
     {
       key: 'refundPer',
@@ -156,11 +156,15 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
                   {formatCurrency(metricsAgg.total, 0)}
                 </p>
                 <p className="mt-2 text-sm text-ink-muted">
-                  wpłaty · {formatInteger(metricsAgg.transfers)} przelewów · prowizyjne{' '}
-                  {formatCurrency(metricsAgg.commission, 0)}
+                  {formatInteger(metricsAgg.transfers)} przelewów · prowizyjne{' '}
+                  {formatCurrency(metricsAgg.commission, 0)} · bezprowizyjne{' '}
+                  {formatCurrency(metricsAgg.noCommission, 0)}
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-2">
+                  <span className="chip bg-amber-500/12 text-amber-900 dark:text-amber-100">
+                    bezprowizyjne {formatCurrency(metricsAgg.noCommission, 0)}
+                  </span>
                   <span className="chip bg-surface-muted text-ink-muted">
                     stopa zwrotów {formatPercent(metricsAgg.refundRate)}
                   </span>
