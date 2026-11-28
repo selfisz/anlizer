@@ -26,7 +26,9 @@ export const Header = ({ periodLabel, online, installable, onInstall }: HeaderPr
             </svg>
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold leading-tight text-ink sm:text-base">Analiza Rejonów</h1>
+            <h1 className="font-display truncate text-sm font-semibold leading-tight tracking-tight text-ink sm:text-base">
+              Analiza Rejonów
+            </h1>
             <p className="truncate text-xs text-ink-muted">{periodLabel}</p>
           </div>
         </div>

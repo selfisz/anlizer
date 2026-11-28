@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { BarChart3, Database, LayoutDashboard, Settings, Table2 } from 'lucide-react';
+import { Database, LayoutDashboard, Settings, Table2 } from 'lucide-react';
 import type { ViewId } from '@/types';
 
 interface TabDefinition {
@@ -9,8 +9,7 @@ interface TabDefinition {
 }
 
 export const TABS: TabDefinition[] = [
-  { id: 'dashboard', label: 'Pulpit', icon: LayoutDashboard },
-  { id: 'wykresy', label: 'Wykresy', icon: BarChart3 },
+  { id: 'dashboard', label: 'Porównanie', icon: LayoutDashboard },
   { id: 'tabela', label: 'Tabela', icon: Table2 },
   { id: 'dane', label: 'Dane', icon: Database },
   { id: 'ustawienia', label: 'Ustawienia', icon: Settings },
@@ -21,7 +20,6 @@ interface TabNavProps {
   onChange: (view: ViewId) => void;
 }
 
-/** Górna nawigacja desktopowa — ten sam zestaw sekcji co dolny pasek iOS. */
 export const TabNav = ({ active, onChange }: TabNavProps) => (
   <nav aria-label="Sekcje aplikacji" className="hidden lg:block">
     <div className="inline-flex items-center gap-1 rounded-2xl border border-line bg-surface/90 p-1.5 shadow-card backdrop-blur-xl dark:shadow-card-dark">
@@ -37,7 +35,7 @@ export const TabNav = ({ active, onChange }: TabNavProps) => (
             className={clsx(
               'no-tap-highlight inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition-all duration-200',
               isActive
-                ? 'bg-brand-600 text-white shadow-sm'
+                ? 'bg-brand-700 text-white shadow-sm'
                 : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
             )}
           >
@@ -50,7 +48,6 @@ export const TabNav = ({ active, onChange }: TabNavProps) => (
   </nav>
 );
 
-/** Dolny pasek zakładek w stylu iOS — blur, safe-area, cele ≥ 44 px. */
 export const MobileTabBar = ({ active, onChange }: TabNavProps) => (
   <nav
     aria-label="Sekcje aplikacji"
@@ -69,13 +66,13 @@ export const MobileTabBar = ({ active, onChange }: TabNavProps) => (
               aria-current={isActive ? 'page' : undefined}
               className={clsx(
                 'no-tap-highlight flex min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-medium transition-all duration-200',
-                isActive ? 'text-brand-600 dark:text-brand-300' : 'text-ink-faint',
+                isActive ? 'text-brand-700 dark:text-brand-300' : 'text-ink-faint',
               )}
             >
               <span
                 className={clsx(
                   'flex h-7 w-11 items-center justify-center rounded-full transition-all duration-200',
-                  isActive && 'bg-brand-500/14 scale-105',
+                  isActive && 'scale-105 bg-brand-500/14',
                 )}
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />

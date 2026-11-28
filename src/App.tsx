@@ -6,7 +6,6 @@ import { Header } from '@/components/layout/Header';
 import { IosInstallTip } from '@/components/layout/IosInstallTip';
 import { MobileTabBar, TABS, TabNav } from '@/components/layout/TabNav';
 import { UpdateToast } from '@/components/layout/UpdateToast';
-import { ChartsView } from '@/components/views/ChartsView';
 import { DashboardView } from '@/components/views/DashboardView';
 import { DataView } from '@/components/views/DataView';
 import { SettingsView } from '@/components/views/SettingsView';
@@ -125,7 +124,6 @@ export const App = () => {
                   showRegionSplit={showRegionSplit}
                 />
               ) : null}
-              {view === 'wykresy' ? <ChartsView analysis={analysis} showRegionSplit={showRegionSplit} /> : null}
               {view === 'tabela' ? <DataTable rows={analysis.rows} region={filter.region} /> : null}
               {view === 'dane' ? (
                 <DataView

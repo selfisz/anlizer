@@ -3,49 +3,99 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Manrope';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400;
   font-display: swap;
-  src: url('/anlizer/fonts/inter-latin.woff2') format('woff2');
+  src: url('/anlizer/fonts/manrope-latin-400-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Manrope';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 500;
   font-display: swap;
-  src: url('/anlizer/fonts/inter-latin-ext.woff2') format('woff2');
+  src: url('/anlizer/fonts/manrope-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/anlizer/fonts/manrope-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/anlizer/fonts/manrope-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/anlizer/fonts/manrope-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/anlizer/fonts/manrope-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/anlizer/fonts/manrope-latin-ext-700-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
     U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @layer base {
   :root {
-    --page: 246 247 251;
+    --page: 244 246 243;
     --surface: 255 255 255;
-    --surface-muted: 241 243 249;
+    --surface-muted: 236 240 236;
     --surface-raised: 255 255 255;
-    --ink: 15 23 42;
-    --ink-muted: 71 85 105;
-    --ink-faint: 148 163 184;
-    --line: 226 232 240;
-    --grid: 226 232 240;
+    --ink: 17 24 28;
+    --ink-muted: 71 84 88;
+    --ink-faint: 120 133 138;
+    --line: 220 228 222;
+    --grid: 220 228 222;
     color-scheme: light;
   }
 
   .dark {
-    --page: 9 13 24;
-    --surface: 17 24 39;
-    --surface-muted: 22 31 48;
-    --surface-raised: 30 41 59;
-    --ink: 226 232 240;
-    --ink-muted: 148 163 184;
-    --ink-faint: 100 116 139;
-    --line: 34 46 66;
-    --grid: 38 50 70;
+    --page: 10 14 16;
+    --surface: 17 23 27;
+    --surface-muted: 24 32 36;
+    --surface-raised: 28 38 43;
+    --ink: 232 238 236;
+    --ink-muted: 148 163 168;
+    --ink-faint: 100 116 122;
+    --line: 36 48 52;
+    --grid: 40 52 56;
     color-scheme: dark;
   }
 
@@ -111,14 +161,16 @@
     pointer-events: none;
     z-index: 0;
     background:
-      radial-gradient(60rem 32rem at 12% -8%, rgb(99 102 241 / 0.1), transparent 60%),
-      radial-gradient(48rem 28rem at 92% 0%, rgb(245 158 11 / 0.08), transparent 55%);
+      radial-gradient(58rem 30rem at 8% -10%, rgb(15 118 110 / 0.11), transparent 58%),
+      radial-gradient(46rem 26rem at 96% 0%, rgb(194 120 58 / 0.1), transparent 52%),
+      linear-gradient(180deg, rgb(244 246 243), rgb(238 242 239));
   }
 
   .dark body::before {
     background:
-      radial-gradient(60rem 32rem at 12% -8%, rgb(99 102 241 / 0.16), transparent 60%),
-      radial-gradient(48rem 28rem at 92% 0%, rgb(245 158 11 / 0.08), transparent 55%);
+      radial-gradient(58rem 30rem at 8% -10%, rgb(45 212 191 / 0.1), transparent 58%),
+      radial-gradient(46rem 26rem at 96% 0%, rgb(232 163 92 / 0.08), transparent 52%),
+      linear-gradient(180deg, rgb(10 14 16), rgb(12 18 20));
   }
 
   ::selection {
