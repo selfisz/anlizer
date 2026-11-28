@@ -9,17 +9,26 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'],
+      includeAssets: [
+        'favicon.svg',
+        'fonts/*.woff2',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
+        'icons/maskable-512.png',
+        'icons/apple-touch-icon.png',
+      ],
       manifest: {
         name: 'Analiza Rejonów — wpłaty i zwroty 2026',
         short_name: 'Analiza Rejonów',
         description:
           'Analiza danych finansowych Rejonu I i Rejonu II: wpłaty prowizyjne i bezprowizyjne, zwroty, liczba przelewów.',
+        id: './',
         lang: 'pl',
         dir: 'ltr',
         start_url: './',
         scope: './',
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait-primary',
         background_color: '#f6f7fb',
         theme_color: '#4f46e5',
@@ -32,6 +41,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Ekrany startowe iOS pobiera system przy dodawaniu do ekranu początkowego,
+        // więc nie ma powodu trzymać 22 plików w precache service workera.
+        globIgnores: ['**/splash/**'],
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
       },

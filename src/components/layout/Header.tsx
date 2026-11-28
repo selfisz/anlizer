@@ -14,7 +14,7 @@ export const Header = ({ periodLabel, online, installable, onInstall }: HeaderPr
   const { isDark, toggleTheme } = useThemeMode();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-xl transition-colors duration-300">
+    <header className="safe-top sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-xl transition-colors duration-300">
       <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-3 sm:px-5 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-sm">
