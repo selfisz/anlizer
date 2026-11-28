@@ -3,8 +3,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Ścieżka bazowa dla GitHub Pages: https://selfisz.github.io/anlizer/ */
+const BASE = '/anlizer/';
+
 export default defineConfig({
-  base: './',
+  base: BASE,
   plugins: [
     react(),
     VitePWA({
@@ -22,11 +25,11 @@ export default defineConfig({
         short_name: 'Analiza Rejonów',
         description:
           'Analiza danych finansowych Rejonu I i Rejonu II: wpłaty prowizyjne i bezprowizyjne, zwroty, liczba przelewów.',
-        id: './',
+        id: BASE,
         lang: 'pl',
         dir: 'ltr',
-        start_url: './',
-        scope: './',
+        start_url: BASE,
+        scope: BASE,
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait-primary',
@@ -41,8 +44,6 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        // Ekrany startowe iOS pobiera system przy dodawaniu do ekranu początkowego,
-        // więc nie ma powodu trzymać 22 plików w precache service workera.
         globIgnores: ['**/splash/**'],
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',

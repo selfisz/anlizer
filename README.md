@@ -57,16 +57,31 @@ przycisk „Zainstaluj”.
 Vite 5 · React 18 · TypeScript 5 (tryb `strict`) · Tailwind CSS 3 · Recharts 2 · lucide-react ·
 vite-plugin-pwa. Dokładne wersje są przypięte w [`package.json`](./package.json).
 
-## Uruchomienie
+## Live (GitHub Pages)
+
+Po wdrożeniu z `main`: **https://selfisz.github.io/anlizer/**
+
+W ustawieniach repozytorium → Pages → Source wybierz **GitHub Actions** (nie „Deploy from a branch”).
+Workflow `.github/workflows/deploy-pages.yml` buduje `dist` przy każdym pushu na `main`.
+
+Aplikacja ma `base: '/anlizer/'` — lokalnie i na Pages działa pod tą ścieżką.
+
+## Uruchomienie lokalne
 
 ```bash
 npm install
-npm run dev        # serwer deweloperski na http://127.0.0.1:5173
+npm run dev        # http://127.0.0.1:5173/anlizer/
 npm run build      # typecheck + build produkcyjny do dist/
-npm run preview    # podgląd builda produkcyjnego (z działającym service workerem)
-npm run typecheck  # sam typecheck
-npm run icons      # regeneracja ikon PWA z definicji w scripts/generate-icons.mjs
+npm run preview    # podgląd builda (z service workerem)
+npm run typecheck
+npm run icons      # regeneracja ikon i ekranów startowych iOS
 ```
+
+### Instalacja na iPhonie
+
+1. Otwórz https://selfisz.github.io/anlizer/ w Safari.
+2. Udostępnij → „Dodaj do ekranu początkowego”.
+3. Uruchom ikonę — tryb standalone, offline, dane w localStorage.
 
 ## Struktura
 

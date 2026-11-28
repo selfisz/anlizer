@@ -35,7 +35,7 @@ export const Header = ({ periodLabel, online, installable, onInstall }: HeaderPr
           {!online ? (
             <Badge tone="warn" title="Aplikacja działa offline na danych z pamięci urządzenia">
               <CloudOff size={12} />
-              <span className="hidden sm:inline">Offline</span>
+              Offline
             </Badge>
           ) : null}
           {installable ? (
@@ -49,7 +49,7 @@ export const Header = ({ periodLabel, online, installable, onInstall }: HeaderPr
             aria-label={isDark ? 'Włącz tryb jasny' : 'Włącz tryb ciemny'}
             onClick={toggleTheme}
             icon={isDark ? <Sun size={15} /> : <Moon size={15} />}
-            className="w-9 px-0"
+            className="touch-target h-11 w-11 px-0"
           />
         </div>
       </div>

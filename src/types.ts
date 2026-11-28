@@ -136,6 +136,7 @@ export interface AlertItem {
   note: string;
 }
 
+export type ThemePreference = 'light' | 'dark' | 'system';
 export type ThemeMode = 'light' | 'dark';
 
-export type ViewId = 'dashboard' | 'wykresy' | 'tabela' | 'dane';
+export type ViewId = 'dashboard' | 'wykresy' | 'tabela' | 'dane' | 'ustawienia';
