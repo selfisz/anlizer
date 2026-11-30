@@ -131,8 +131,8 @@ export const FilterBar = ({ value, years, onChange, onReset, isDefault }: Filter
         <div>
           <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-faint">EXFX</p>
           <p className="max-w-xl text-[11px] leading-relaxed text-ink-muted">
-            Nieruchomości poza składem rejonu — kwoty w seriach RI/RII. „Bez EXFX” odejmuje je od
-            Porównania i Tabeli.
+            Nieruchomości poza składem rejonu — kwoty w seriach RI/RII. Domyślnie „bez EXFX”
+            (ocena składu); „z EXFX” przywraca kwoty źródłowe w Porównaniu i Tabeli.
           </p>
         </div>
         <ExfxToggle

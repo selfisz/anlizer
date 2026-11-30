@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   theme: `${PREFIX}:theme`,
   thresholds: `${PREFIX}:thresholds`,
   iosTipDismissed: `${PREFIX}:ios-tip-dismissed`,
+  /** Jednorazowa migracja: listopad 2026 → incomplete (P0.4 audyt). */
+  nov2026IncompleteMigrated: `${PREFIX}:nov2026-incomplete-migrated`,
 } as const;
 
 const readJson = <T,>(key: string): T | null => {
@@ -46,11 +48,37 @@ const isValidEntry = (value: unknown): value is MonthEntry => {
   );
 };
 
+/** Jednorazowo oznacza listopad 2026 jako niepełny w zapisanych seedach (bez nadpisywania świadomej edycji po migracji). */
+const migrateNovemberIncompleteOnce = (entries: MonthEntry[]): MonthEntry[] => {
+  try {
+    if (window.localStorage.getItem(STORAGE_KEYS.nov2026IncompleteMigrated) === '1') {
+      return entries;
+    }
+  } catch {
+    /* brak localStorage — tylko dane w pamięci */
+  }
+
+  const next = entries.map((entry) => {
+    if (entry.year === 2026 && entry.month === 11 && !entry.incomplete) {
+      return { ...entry, incomplete: true };
+    }
+    return entry;
+  });
+
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.nov2026IncompleteMigrated, '1');
+  } catch {
+    /* nic do zrobienia */
+  }
+  return next;
+};
+
 export const loadEntries = (): MonthEntry[] => {
   const stored = readJson<unknown>(STORAGE_KEYS.data);
   if (!Array.isArray(stored)) return createSeedData();
   const valid = stored.filter(isValidEntry);
-  return valid.length > 0 ? valid : createSeedData();
+  if (valid.length === 0) return createSeedData();
+  return migrateNovemberIncompleteOnce(valid);
 };
 
 export const saveEntries = (entries: MonthEntry[]): void => writeJson(STORAGE_KEYS.data, entries);

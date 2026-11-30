@@ -479,6 +479,12 @@ export const ActivitiesView = () => {
               if (next === 'ALL' && rankMode === 'zajecia') setRankMode('cashShare');
             }}
           />
+          {scopeFilter === 'ZAJECIA' ? (
+            <p className="text-[11px] leading-relaxed text-ink-muted" role="note">
+              „Tylko zajęcia” ≠ koszyk kasowy: tu liczą się nazwy z „zajęcie” (także nieruchomości
+              EXFX), bez wpłat przez zobowiązanego i pobrania w urzędzie.
+            </p>
+          ) : null}
 
           <Segmented
             ariaLabel="Filtr wpływu kasowego"

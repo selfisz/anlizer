@@ -44,6 +44,7 @@ export const DataView = ({
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onRemove={onRemove}
+          onUpsert={onUpsert}
           onReset={() => {
             onReset();
             setEditing(null);

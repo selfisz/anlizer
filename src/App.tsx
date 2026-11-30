@@ -27,7 +27,8 @@ const DEFAULT_FILTER: FilterState = {
   monthTo: 12,
   year: SEED_YEAR,
   metric: 'total',
-  includeExfx: true,
+  /** Domyślnie bez EXFX — ocena składu rejonu bez nieruchomości poza składem */
+  includeExfx: false,
 };
 
 const FILTER_HIDDEN: ViewId[] = ['dane', 'czynnosci', 'ustawienia'];

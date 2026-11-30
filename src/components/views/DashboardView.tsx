@@ -74,6 +74,19 @@ export const DashboardView = ({
 
       {showRegionSplit ? (
         <>
+          {includeExfx ? (
+            <div
+              className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3"
+              role="status"
+            >
+              <p className="text-sm font-semibold text-ink">Ocena składu rejonu = bez EXFX</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Widok „z EXFX” zawiera kwoty nieruchomości poza składem (zwłaszcza zwroty R II we
+                wrześniu). Do oceny składu (HAZO/BKTE/… vs BYWT/…) przełącz na „bez EXFX” w filtrach —
+                to jest domyślny widok zarządczy.
+              </p>
+            </div>
+          ) : null}
           <RegionDuelBoard r1={byRegion.R1} r2={byRegion.R2} />
           <ExfxContributionStrip
             year={year}

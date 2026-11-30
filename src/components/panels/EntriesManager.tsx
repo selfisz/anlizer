@@ -1,5 +1,5 @@
-import { Database, Pencil, RefreshCw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Database, Flag, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -12,10 +12,22 @@ interface EntriesManagerProps {
   onEdit: (entry: MonthEntry) => void;
   onRemove: (id: string) => void;
   onReset: () => void;
+  onUpsert: (entry: MonthEntry) => void;
 }
 
-export const EntriesManager = ({ entries, onEdit, onRemove, onReset }: EntriesManagerProps) => {
+export const EntriesManager = ({ entries, onEdit, onRemove, onReset, onUpsert }: EntriesManagerProps) => {
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const novemberComplete = useMemo(
+    () => entries.filter((entry) => entry.year === 2026 && entry.month === 11 && !entry.incomplete),
+    [entries],
+  );
+
+  const markNovemberIncomplete = () => {
+    for (const entry of novemberComplete) {
+      onUpsert({ ...entry, incomplete: true });
+    }
+  };
 
   return (
     <Card>
@@ -41,9 +53,22 @@ export const EntriesManager = ({ entries, onEdit, onRemove, onReset }: EntriesMa
               </Button>
             </div>
           ) : (
-            <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} onClick={() => setConfirmReset(true)}>
-              Przywróć dane 2026
-            </Button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {novemberComplete.length > 0 ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Flag size={14} />}
+                  onClick={markNovemberIncomplete}
+                  title="Oznacz listopad 2026 jako dane niepełne (wyklucz z MoM)"
+                >
+                  Listopad niepełny
+                </Button>
+              ) : null}
+              <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} onClick={() => setConfirmReset(true)}>
+                Przywróć dane 2026
+              </Button>
+            </div>
           )
         }
       />
@@ -65,6 +90,24 @@ export const EntriesManager = ({ entries, onEdit, onRemove, onReset }: EntriesMa
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={
+                      entry.incomplete
+                        ? `Odznacz niepełny — ${MONTH_NAMES[entry.month - 1]}`
+                        : `Oznacz niepełny — ${MONTH_NAMES[entry.month - 1]}`
+                    }
+                    title={entry.incomplete ? 'Odznacz „dane niepełne”' : 'Oznacz jako dane niepełne'}
+                    onClick={() =>
+                      onUpsert({
+                        ...entry,
+                        incomplete: entry.incomplete ? undefined : true,
+                      })
+                    }
+                    icon={<Flag size={14} />}
+                    className={entry.incomplete ? 'text-amber-700 dark:text-amber-400' : undefined}
+                  />
                   <Button
                     size="sm"
                     variant="ghost"
