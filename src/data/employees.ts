@@ -356,6 +356,22 @@ export const isZajecieActivity = (name: string): boolean =>
 export const zajecieCount = (emp: EmployeeActivityReport): number =>
   emp.activities.reduce((sum, row) => (isZajecieActivity(row.name) ? sum + row.count : sum), 0);
 
+/**
+ * Widok „tylko zajęcia” — kopie raportów z filtrowanymi czynnościami.
+ * Nie mutuje źródła (ustalenia majątku zostają w danych do wyszukiwania).
+ */
+export const withZajeciaOnlyView = (
+  reports: EmployeeActivityReport[],
+): EmployeeActivityReport[] =>
+  reports.map((emp) => {
+    const activities = emp.activities.filter((row) => isZajecieActivity(row.name));
+    return {
+      ...emp,
+      activities,
+      total: activities.reduce((sum, row) => sum + row.count, 0),
+    };
+  });
+
 export interface CashImpactBreakdown {
   cash: number;
   other: number;
