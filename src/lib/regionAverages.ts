@@ -1,5 +1,6 @@
 import {
   regionCashSummaries,
+  type EmployeeActivityReport,
   type RegionCashSummary,
 } from '@/data/employees';
 import { safeDivide } from '@/lib/stats';
@@ -53,8 +54,9 @@ const toAverages = (cash: RegionCashSummary, finance: AggregateMetrics): RegionA
 export const buildRegionAverages = (
   r1: AggregateMetrics,
   r2: AggregateMetrics,
+  activityReports?: EmployeeActivityReport[],
 ): { R1: RegionAverages; R2: RegionAverages } => {
-  const summaries = regionCashSummaries();
+  const summaries = regionCashSummaries(activityReports);
   const byKey = {
     R1: summaries.find((s) => s.key === 'R1')!,
     R2: summaries.find((s) => s.key === 'R2')!,

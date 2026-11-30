@@ -1,4 +1,7 @@
-import type { MonthEntry, ThemePreference, ThresholdConfig } from '@/types';
+import type { MonthEntry, RefundRecord, ThemePreference, ThresholdConfig } from '@/types';
+import type { EmployeeActivityReport } from '@/data/employees';
+import { EMPLOYEE_REPORTS } from '@/data/employees';
+import { createSeedRefunds } from '@/data/refunds';
 import { createSeedData } from '@/data/seed';
 import { DEFAULT_THRESHOLDS } from './thresholds';
 
@@ -11,6 +14,8 @@ export const STORAGE_KEYS = {
   iosTipDismissed: `${PREFIX}:ios-tip-dismissed`,
   /** Jednorazowa migracja: listopad 2026 → incomplete (P0.4 audyt). */
   nov2026IncompleteMigrated: `${PREFIX}:nov2026-incomplete-migrated`,
+  activities: `${PREFIX}:activities`,
+  refunds: `${PREFIX}:refunds`,
 } as const;
 
 const readJson = <T,>(key: string): T | null => {
@@ -135,3 +140,66 @@ export const loadThresholds = (): ThresholdConfig => {
 };
 
 export const saveThresholds = (thresholds: ThresholdConfig): void => writeJson(STORAGE_KEYS.thresholds, thresholds);
+
+const isValidActivityReport = (value: unknown): value is EmployeeActivityReport => {
+  if (typeof value !== 'object' || value === null) return false;
+  const row = value as Partial<EmployeeActivityReport>;
+  return (
+    typeof row.code === 'string' &&
+    (row.region === 'R1' || row.region === 'R2' || row.region === null) &&
+    typeof row.periodFrom === 'string' &&
+    typeof row.periodTo === 'string' &&
+    typeof row.total === 'number' &&
+    Array.isArray(row.activities)
+  );
+};
+
+export const loadActivityReports = (): EmployeeActivityReport[] => {
+  const stored = readJson<unknown>(STORAGE_KEYS.activities);
+  if (!Array.isArray(stored)) return EMPLOYEE_REPORTS.map((r) => ({ ...r, activities: r.activities.map((a) => ({ ...a })) }));
+  const valid = stored.filter(isValidActivityReport);
+  return valid.length > 0
+    ? valid
+    : EMPLOYEE_REPORTS.map((r) => ({ ...r, activities: r.activities.map((a) => ({ ...a })) }));
+};
+
+export const saveActivityReports = (reports: EmployeeActivityReport[]): void =>
+  writeJson(STORAGE_KEYS.activities, reports);
+
+export const clearActivityReports = (): void => {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.activities);
+  } catch {
+    /* nic */
+  }
+};
+
+const isValidRefund = (value: unknown): value is RefundRecord => {
+  if (typeof value !== 'object' || value === null) return false;
+  const row = value as Partial<RefundRecord>;
+  return (
+    typeof row.id === 'string' &&
+    (row.region === 'R1' || row.region === 'R2') &&
+    typeof row.year === 'number' &&
+    typeof row.month === 'number' &&
+    typeof row.amount === 'number' &&
+    typeof row.exfx === 'boolean'
+  );
+};
+
+export const loadRefunds = (): RefundRecord[] => {
+  const stored = readJson<unknown>(STORAGE_KEYS.refunds);
+  if (!Array.isArray(stored)) return createSeedRefunds();
+  const valid = stored.filter(isValidRefund);
+  return valid.length > 0 ? valid : createSeedRefunds();
+};
+
+export const saveRefunds = (records: RefundRecord[]): void => writeJson(STORAGE_KEYS.refunds, records);
+
+export const clearRefunds = (): void => {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.refunds);
+  } catch {
+    /* nic */
+  }
+};

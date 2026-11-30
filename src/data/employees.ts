@@ -6,6 +6,12 @@ export type EmployeeRegion = RegionId | null;
 export interface ActivityCount {
   name: string;
   count: number;
+  /**
+   * Opcjonalny rozkład miesięczny (klucze 1–12).
+   * Seed I–XI nie ma dat miesięcznych — pole pojawia się po imporcie/edycji.
+   * Suma byMonth może być częściowa względem count.
+   */
+  byMonth?: Partial<Record<number, number>>;
 }
 
 export interface EmployeeActivityReport {
@@ -435,16 +441,24 @@ export const withCashImpact = (emp: EmployeeActivityReport): EmployeeCashStats =
   return { ...emp, cash: b.cash, other: b.other, cashShare: b.cashShare, otherShare: b.otherShare };
 };
 
-export const employeesByTotalDesc = (): EmployeeActivityReport[] =>
-  [...EMPLOYEE_REPORTS].sort((a, b) => b.total - a.total || a.code.localeCompare(b.code, 'pl'));
+export const employeesByTotalDesc = (
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): EmployeeActivityReport[] =>
+  [...reports].sort((a, b) => b.total - a.total || a.code.localeCompare(b.code, 'pl'));
 
-export const employeesByCashShareDesc = (): EmployeeCashStats[] =>
-  EMPLOYEE_REPORTS.map(withCashImpact).sort(
-    (a, b) => b.cashShare - a.cashShare || b.cash - a.cash || a.code.localeCompare(b.code, 'pl'),
-  );
+export const employeesByCashShareDesc = (
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): EmployeeCashStats[] =>
+  reports
+    .map(withCashImpact)
+    .sort(
+      (a, b) => b.cashShare - a.cashShare || b.cash - a.cash || a.code.localeCompare(b.code, 'pl'),
+    );
 
-export const findEmployee = (code: string): EmployeeActivityReport | undefined =>
-  EMPLOYEE_REPORTS.find((row) => row.code === code);
+export const findEmployee = (
+  code: string,
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): EmployeeActivityReport | undefined => reports.find((row) => row.code === code);
 
 export const regionKey = (region: EmployeeRegion): 'R1' | 'R2' | 'OUT' => {
   if (region === 'R1') return 'R1';
@@ -452,13 +466,20 @@ export const regionKey = (region: EmployeeRegion): 'R1' | 'R2' | 'OUT' => {
   return 'OUT';
 };
 
-export const allActivityNames = (): string[] => {
+export const allActivityNames = (
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): string[] => {
   const names = new Set<string>();
-  for (const emp of EMPLOYEE_REPORTS) {
+  for (const emp of reports) {
     for (const row of emp.activities) names.add(row.name);
   }
   return [...names].sort((a, b) => a.localeCompare(b, 'pl'));
 };
+
+/** Czy raport ma jakikolwiek rozkład miesięczny czynności. */
+export const hasMonthlyActivityBreakdown = (reports: EmployeeActivityReport[]): boolean =>
+  reports.some((emp) => emp.activities.some((a) => a.byMonth && Object.keys(a.byMonth).length > 0));
+
 
 export interface ActivityMixRow {
   name: string;

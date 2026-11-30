@@ -153,3 +153,22 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 export type ThemeMode = 'light' | 'dark';
 
 export type ViewId = 'dashboard' | 'tabela' | 'dane' | 'czynnosci' | 'ustawienia';
+
+/**
+ * Pojedynczy wpis rejestru zwrotów (P2.3).
+ * Przyczyna i link do wpłaty są opcjonalne — bez danych użytkownika zostają puste.
+ */
+export interface RefundRecord {
+  id: string;
+  region: RegionId;
+  year: number;
+  month: number;
+  amount: number;
+  /** null = przyczyna nieznana / niepodana */
+  cause: string | null;
+  /** Id / referencja wpłaty pierwotnej — null gdy brak joinu księgowego */
+  sourcePaymentRef: string | null;
+  /** Zwrot z linii EXFX (nieruchomości poza składem) */
+  exfx: boolean;
+  note?: string;
+}

@@ -12,9 +12,11 @@ import { DataView } from '@/components/views/DataView';
 import { SettingsView } from '@/components/views/SettingsView';
 import { applyExfxVisibility } from '@/data/exfx';
 import { MONTH_NAMES, REGION_LABELS, SEED_YEAR } from '@/data/seed';
+import { useActivityReports } from '@/hooks/useActivityReports';
 import { useDataset } from '@/hooks/useDataset';
 import { useIsOnline } from '@/hooks/useMediaQuery';
 import { usePwa } from '@/hooks/usePwa';
+import { useRefunds } from '@/hooks/useRefunds';
 import { useTheme } from '@/hooks/useTheme';
 import { buildAnalysis } from '@/lib/analysis';
 import { enrichEntries } from '@/lib/metrics';
@@ -36,6 +38,8 @@ const FILTER_HIDDEN: ViewId[] = ['dane', 'czynnosci', 'ustawienia'];
 export const App = () => {
   const { theme, preference, setPreference, toggleTheme } = useTheme();
   const dataset = useDataset();
+  const activities = useActivityReports();
+  const refundsStore = useRefunds();
   const online = useIsOnline();
   const pwa = usePwa();
 
@@ -153,7 +157,9 @@ export const App = () => {
                   year={filter.year}
                   monthFrom={filter.monthFrom}
                   monthTo={filter.monthTo}
+                  periodLabel={periodLabel}
                   sourceEntries={dataset.entries}
+                  activityReports={activities.reports}
                   onOpenAlertInTable={openAlertInTable}
                 />
               ) : null}
@@ -174,9 +180,18 @@ export const App = () => {
                   onRemove={dataset.removeEntry}
                   onImport={dataset.importEntries}
                   onReset={dataset.resetToSeed}
+                  activityReports={activities.reports}
+                  onUpsertActivity={activities.upsertReport}
+                  onRemoveActivity={activities.removeReport}
+                  onImportActivities={activities.importReports}
+                  onResetActivities={activities.resetToSeed}
+                  refunds={refundsStore.refunds}
+                  onUpsertRefund={refundsStore.upsertRefund}
+                  onRemoveRefund={refundsStore.removeRefund}
+                  onResetRefunds={refundsStore.resetToSeed}
                 />
               ) : null}
-              {view === 'czynnosci' ? <ActivitiesView /> : null}
+              {view === 'czynnosci' ? <ActivitiesView reports={activities.reports} /> : null}
               {view === 'ustawienia' ? (
                 <SettingsView
                   thresholds={dataset.thresholds}
