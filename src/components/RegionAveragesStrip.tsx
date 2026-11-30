@@ -7,7 +7,7 @@ import {
   type EmployeeActivityReport,
 } from '@/data/employees';
 import { REGION_COLORS, REGION_SHORT } from '@/data/seed';
-import { formatCurrency, formatInteger, formatNumber, formatPercent } from '@/lib/format';
+import { formatCurrency, formatNumber, formatPercent } from '@/lib/format';
 import { buildRegionAverages } from '@/lib/regionAverages';
 import type { AggregateMetrics, RegionId } from '@/types';
 
@@ -117,15 +117,11 @@ export const RegionAveragesStrip = ({
                   </div>
                   <div className="col-span-2 border-t border-line/60 pt-2.5">
                     <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">
-                      Most warstw (nie KPI) · {REGION_SHORT[region]}
+                      Most warstw · {REGION_SHORT[region]}
                     </dt>
                     <dd className="mt-0.5 text-[11px] leading-snug text-ink-muted">
-                      ≈ {formatCurrency(row.commissionPerCashActivity, 0)} prowizyjne / kasową
-                      <span className="text-ink-faint">
-                        {' '}
-                        · {formatInteger(row.cashTotal)} kasowych · most zł↔sztuki, nie wycena
-                        czynności
-                      </span>
+                      ≈ {formatCurrency(row.commissionPerCashActivity, 0)} / kasową · pełna belka
+                      „Średnia prowizyjna na czynność” wyżej na Porównaniu
                     </dd>
                   </div>
                 </dl>
@@ -136,9 +132,7 @@ export const RegionAveragesStrip = ({
 
         <p className="text-xs leading-relaxed text-ink-muted">
           Koszyk kasowy: zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego (oraz po
-          wyegzekwowaniu). Wpłata do wierzyciela nie daje kasy — poza koszykiem. Przybliżenie
-          „zł / kasową” to wskaźnik mostowy między seriami zł a liczbą czynności — nie KPI do
-          rankingu.
+          wyegzekwowaniu). Wpłata do wierzyciela nie daje kasy — poza koszykiem.
         </p>
       </div>
     </Card>

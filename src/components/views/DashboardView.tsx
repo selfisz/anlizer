@@ -4,6 +4,7 @@ import { ActivityValueStub } from '@/components/ActivityValueStub';
 import { AlertsPanel } from '@/components/AlertsPanel';
 import { BoardPackExport } from '@/components/BoardPackExport';
 import { CashImpactStrip } from '@/components/CashImpactStrip';
+import { CommissionPerActivityStrip } from '@/components/CommissionPerActivityStrip';
 import { CompositionDiffTable } from '@/components/CompositionDiffTable';
 import { ExfxContributionStrip } from '@/components/ExfxContributionStrip';
 import { ExfxSideBySideStrip } from '@/components/ExfxSideBySideStrip';
@@ -131,6 +132,14 @@ export const DashboardView = ({
           ) : null}
           <RegionDuelBoard r1={byRegion.R1} r2={byRegion.R2} />
           <KpiPerspectivesStrip r1={byRegion.R1} r2={byRegion.R2} />
+          <CommissionPerActivityStrip
+            r1={byRegion.R1}
+            r2={byRegion.R2}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+            year={year}
+            activityReports={activityReports}
+          />
           <BoardPackExport
             analysis={analysis}
             periodLabel={periodLabel}
