@@ -124,6 +124,14 @@ export interface RegionThresholds {
 
 export type ThresholdConfig = Record<RegionId, RegionThresholds>;
 
+/** Poprzedni miesiąc tego samego rejonu — kontekst w karcie alertu (nie sam fakt). */
+export interface AlertContextPoint {
+  monthLabel: string;
+  month: number;
+  /** Wartość tej samej metryki, sformatowana. */
+  value: string;
+}
+
 export interface AlertItem {
   id: string;
   region: RegionId;
@@ -133,6 +141,12 @@ export interface AlertItem {
   value: string;
   threshold: string;
   note: string;
+  /** Id wiersza MonthEntry — deep-link do Tabeli. */
+  entryId: string;
+  year: number;
+  month: number;
+  /** Do 3 poprzednich miesięcy tego samego rejonu. */
+  priorMonths: AlertContextPoint[];
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system';

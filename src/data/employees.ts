@@ -373,6 +373,56 @@ export const cashImpactBreakdown = (emp: EmployeeActivityReport): CashImpactBrea
   };
 };
 
+/** Automatyczne ustalenie majątku — zaniża % kasowy przy dużym absolutzie (HAZO). */
+export const USTALENIE_MAJATKU_NAME = 'Automatyczne ustalenie majątku zobowiązanego';
+
+/** Wpłaty do wierzyciela — wyglądają jak sukces spłaty, nie budują koszyka kasowego. */
+export const isWplataWierzycielowi = (name: string): boolean =>
+  name.toLocaleLowerCase('pl').includes('wierzycielowi');
+
+export const countActivityByName = (emp: EmployeeActivityReport, name: string): number => {
+  const row = emp.activities.find((a) => a.name === name);
+  return row?.count ?? 0;
+};
+
+export const countWplatyWierzycielowi = (emp: EmployeeActivityReport): number =>
+  emp.activities.reduce(
+    (sum, row) => (isWplataWierzycielowi(row.name) ? sum + row.count : sum),
+    0,
+  );
+
+/**
+ * Scorecard osoby (P1.2b): udział + absolut kasowy oraz osobno ustalenia majątku
+ * i wpłaty wierzycielowi — bez jednego zwycięzcy „Razem”.
+ */
+export interface EmployeeScorecard {
+  cash: number;
+  cashShare: number;
+  other: number;
+  total: number;
+  ustaleniaMajatku: number;
+  ustaleniaShare: number;
+  wplatyWierzycielowi: number;
+  wplatyWierzycielowiShare: number;
+}
+
+export const employeeScorecard = (emp: EmployeeActivityReport): EmployeeScorecard => {
+  const b = cashImpactBreakdown(emp);
+  const ustaleniaMajatku = countActivityByName(emp, USTALENIE_MAJATKU_NAME);
+  const wplatyWierzycielowi = countWplatyWierzycielowi(emp);
+  const total = emp.total;
+  return {
+    cash: b.cash,
+    cashShare: b.cashShare,
+    other: b.other,
+    total,
+    ustaleniaMajatku,
+    ustaleniaShare: total > 0 ? (ustaleniaMajatku / total) * 100 : 0,
+    wplatyWierzycielowi,
+    wplatyWierzycielowiShare: total > 0 ? (wplatyWierzycielowi / total) * 100 : 0,
+  };
+};
+
 export interface EmployeeCashStats extends EmployeeActivityReport {
   cash: number;
   other: number;

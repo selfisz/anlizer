@@ -3,10 +3,12 @@ import { CheckCircle2, ChevronDown } from 'lucide-react';
 import { AlertsPanel } from '@/components/AlertsPanel';
 import { CashImpactStrip } from '@/components/CashImpactStrip';
 import { ExfxContributionStrip } from '@/components/ExfxContributionStrip';
+import { ExfxSideBySideStrip } from '@/components/ExfxSideBySideStrip';
 import { InsightsPanel } from '@/components/InsightsPanel';
 import { MonthDuelStrip } from '@/components/MonthDuelStrip';
 import { RegionAveragesStrip } from '@/components/RegionAveragesStrip';
 import { RegionDuelBoard } from '@/components/RegionDuelBoard';
+import { ZdpSplitStrip } from '@/components/ZdpSplitStrip';
 import { AnomalyHeatmap } from '@/components/charts/AnomalyHeatmap';
 import { MonthlyTrendChart } from '@/components/charts/MonthlyTrendChart';
 import { PaymentsVsRefundsChart } from '@/components/charts/PaymentsVsRefundsChart';
@@ -19,7 +21,7 @@ import { VolumeValueChart } from '@/components/charts/VolumeValueChart';
 import { YtdChart } from '@/components/charts/YtdChart';
 import { buildInsightReport } from '@/lib/insights';
 import type { Analysis } from '@/lib/analysis';
-import type { MetricKey, ThresholdConfig } from '@/types';
+import type { AlertItem, MetricKey, MonthEntry, ThresholdConfig } from '@/types';
 
 interface DashboardViewProps {
   analysis: Analysis;
@@ -30,6 +32,9 @@ interface DashboardViewProps {
   year: number;
   monthFrom: number;
   monthTo: number;
+  /** Serie źródłowe (z EXFX) — do porównania side-by-side. */
+  sourceEntries: MonthEntry[];
+  onOpenAlertInTable?: (alert: AlertItem) => void;
 }
 
 export const DashboardView = ({
@@ -41,6 +46,8 @@ export const DashboardView = ({
   year,
   monthFrom,
   monthTo,
+  sourceEntries,
+  onOpenAlertInTable,
 }: DashboardViewProps) => {
   const { monthly, byRegion, consistency } = analysis;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -94,8 +101,34 @@ export const DashboardView = ({
             monthTo={monthTo}
             subtracted={!includeExfx}
           />
-          <RegionAveragesStrip r1={byRegion.R1} r2={byRegion.R2} />
-          <CashImpactStrip r1={byRegion.R1} r2={byRegion.R2} />
+          <ExfxSideBySideStrip
+            sourceEntries={sourceEntries}
+            year={year}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+          />
+          <ZdpSplitStrip
+            year={year}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+            r1={byRegion.R1}
+            r2={byRegion.R2}
+            includeExfx={includeExfx}
+          />
+          <RegionAveragesStrip
+            r1={byRegion.R1}
+            r2={byRegion.R2}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+            year={year}
+          />
+          <CashImpactStrip
+            r1={byRegion.R1}
+            r2={byRegion.R2}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+            year={year}
+          />
           <MonthDuelStrip rows={analysis.rows} />
         </>
       ) : (
@@ -117,7 +150,7 @@ export const DashboardView = ({
         <MonthlyTrendChart data={analysis.pivot} metric={metric} regions={analysis.regions} />
         <div className="grid gap-5 xl:grid-cols-2">
           <RefundRateChart data={monthly} regions={analysis.regions} thresholds={thresholds} />
-          <AlertsPanel alerts={analysis.alerts} />
+          <AlertsPanel alerts={analysis.alerts} onOpenInTable={onOpenAlertInTable} />
         </div>
       </section>
 

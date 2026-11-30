@@ -13,6 +13,7 @@ import {
   EMPLOYEE_REPORTS,
   activityMix,
   cashImpactBreakdown,
+  employeeScorecard,
   employeesByActivityDesc,
   employeesByCashShareDesc,
   employeesByTotalDesc,
@@ -141,6 +142,7 @@ const EmployeeDetail = ({
 }) => {
   const mix = useMemo(() => activityMix(employee), [employee]);
   const breakdown = useMemo(() => cashImpactBreakdown(employee), [employee]);
+  const scorecard = useMemo(() => employeeScorecard(employee), [employee]);
   const zajecia = useMemo(() => zajecieCount(employee), [employee]);
   const filteredMix = useMemo(
     () => mix.filter((row) => matchesActivityFilters(row.name, impactFilter, scopeFilter)),
@@ -191,6 +193,42 @@ const EmployeeDetail = ({
             </div>
           </div>
 
+          {/* P1.2b scorecard — cztery kolumny, zero jednego zwycięzcy */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-2.5">
+              <p className="text-xs text-ink-muted">Udział kasowy</p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">
+                {formatPercent(scorecard.cashShare, 1)}
+              </p>
+              <p className="text-[11px] text-ink-faint">koszyk / razem</p>
+            </div>
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-2.5">
+              <p className="text-xs text-ink-muted">Absolut kasowy</p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">
+                {formatInteger(scorecard.cash)}
+              </p>
+              <p className="text-[11px] text-ink-faint">sztuki w koszyku</p>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface-muted/60 px-3 py-2.5">
+              <p className="text-xs text-ink-muted">Ustalenia majątku</p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">
+                {formatInteger(scorecard.ustaleniaMajatku)}
+              </p>
+              <p className="text-[11px] tabular text-ink-faint">
+                {formatPercent(scorecard.ustaleniaShare, 1)} sumy · zaniża %
+              </p>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface-muted/60 px-3 py-2.5">
+              <p className="text-xs text-ink-muted">Wpłaty wierzycielowi</p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">
+                {formatInteger(scorecard.wplatyWierzycielowi)}
+              </p>
+              <p className="text-[11px] tabular text-ink-faint">
+                {formatPercent(scorecard.wplatyWierzycielowiShare, 1)} sumy · poza koszykiem
+              </p>
+            </div>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-line/80 bg-surface-muted/60 px-3 py-2.5">
               <p className="text-xs text-ink-muted">Koszyk kasowy</p>
@@ -213,8 +251,9 @@ const EmployeeDetail = ({
           </div>
           <DualShareBar cashShare={breakdown.cashShare} />
           <p className="text-[11px] leading-relaxed text-ink-faint">
-            Kasowe = zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego i wpłata po wyegzekwowaniu.
-            Wpłaty wierzycielowi (po/przed wszczęciem) nie są kasowe.
+            Scorecard: nie porównuj osób samym „Razem” — HAZO/BKZC mogą mieć niski % kasowy przez
+            ustalenia majątku, a wysoki absolut wpłat wierzycielowi (poza koszykiem). Kasowe =
+            zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego i wpłata po wyegzekwowaniu.
             {scopeFilter === 'ZAJECIA'
               ? ' Filtr „tylko zajęcia” liczy wyłącznie nazwy z „zajęcie” — bez wpłat i pobrania.'
               : ''}
@@ -636,6 +675,7 @@ export const ActivitiesView = () => {
               const empZajecia = zajecieCount(emp);
               const zajeciaShare = emp.total > 0 ? (empZajecia / emp.total) * 100 : 0;
               const showZajecia = scopeFilter === 'ZAJECIA' || rankMode === 'zajecia';
+              const card = employeeScorecard(emp);
               return (
                 <li key={emp.code}>
                   <button
@@ -664,7 +704,7 @@ export const ActivitiesView = () => {
                           <p className="mt-0.5 text-[11px] text-ink-muted">
                             {showZajecia
                               ? `zajęcia ${formatInteger(empZajecia)} · inne ${formatInteger(emp.total - empZajecia)}`
-                              : `kasowe ${formatInteger(emp.cash)} · pozostałe ${formatInteger(emp.other)}`}
+                              : `kasowe ${formatInteger(emp.cash)} · ustalenia ${formatInteger(card.ustaleniaMajatku)} · wierzyciel ${formatInteger(card.wplatyWierzycielowi)}`}
                             {' · '}
                             {formatPercent(shareOfFilter, 1)} sumy filtra
                           </p>
@@ -679,7 +719,7 @@ export const ActivitiesView = () => {
                         <p className="text-[11px] tabular text-ink-muted">
                           {showZajecia
                             ? `${formatPercent(zajeciaShare, 1)} · ${formatInteger(emp.total)} razem`
-                            : `${formatInteger(emp.total)} razem`}
+                            : `${formatInteger(emp.cash)} kas. · ${formatInteger(emp.total)} razem`}
                         </p>
                       </div>
                     </div>

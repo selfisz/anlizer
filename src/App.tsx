@@ -19,7 +19,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { buildAnalysis } from '@/lib/analysis';
 import { enrichEntries } from '@/lib/metrics';
 import { ThemeProvider } from '@/theme-context';
-import type { ViewId } from '@/types';
+import type { AlertItem, ViewId } from '@/types';
 
 const DEFAULT_FILTER: FilterState = {
   region: 'ALL',
@@ -40,10 +40,26 @@ export const App = () => {
   const pwa = usePwa();
 
   const [view, setView] = useState<ViewId>('dashboard');
+  const [highlightEntryId, setHighlightEntryId] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterState>(() => ({
     ...DEFAULT_FILTER,
     year: dataset.years[0] ?? SEED_YEAR,
   }));
+
+  const openAlertInTable = useCallback((alert: AlertItem) => {
+    setFilter((current) => ({
+      ...current,
+      year: alert.year,
+      monthFrom: Math.min(current.monthFrom, alert.month),
+      monthTo: Math.max(current.monthTo, alert.month),
+      region:
+        current.region === 'ALL' || current.region === alert.region
+          ? current.region
+          : 'ALL',
+    }));
+    setHighlightEntryId(alert.entryId);
+    setView('tabela');
+  }, []);
 
   const analysisRows = useMemo(() => {
     const visible = applyExfxVisibility(dataset.entries, filter.includeExfx);
@@ -137,6 +153,8 @@ export const App = () => {
                   year={filter.year}
                   monthFrom={filter.monthFrom}
                   monthTo={filter.monthTo}
+                  sourceEntries={dataset.entries}
+                  onOpenAlertInTable={openAlertInTable}
                 />
               ) : null}
               {view === 'tabela' ? (
@@ -144,6 +162,8 @@ export const App = () => {
                   rows={analysis.rows}
                   region={filter.region}
                   includeExfx={filter.includeExfx}
+                  highlightEntryId={highlightEntryId}
+                  onHighlightHandled={() => setHighlightEntryId(null)}
                 />
               ) : null}
               {view === 'dane' ? (

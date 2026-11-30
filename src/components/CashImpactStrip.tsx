@@ -1,6 +1,8 @@
 import { Coins } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
 import {
+  EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
   regionCashSummaries,
 } from '@/data/employees';
@@ -11,6 +13,10 @@ import type { AggregateMetrics } from '@/types';
 interface CashImpactStripProps {
   r1: AggregateMetrics;
   r2: AggregateMetrics;
+  /** Zakres Porównania — czynności i tak zawsze I–XI (brak dat miesięcznych). */
+  monthFrom: number;
+  monthTo: number;
+  year: number;
 }
 
 const DualBar = ({ cashShare, color }: { cashShare: number; color: string }) => {
@@ -31,7 +37,13 @@ const DualBar = ({ cashShare, color }: { cashShare: number; color: string }) => 
  * zestawiony z prowizyjnymi / bezprowizyjnymi / stopą zwrotów z serii finansowych.
  * Nie przypisuje zł do pojedynczych czynności.
  */
-export const CashImpactStrip = ({ r1, r2 }: CashImpactStripProps) => {
+export const CashImpactStrip = ({
+  r1,
+  r2,
+  monthFrom,
+  monthTo,
+  year,
+}: CashImpactStripProps) => {
   const summaries = regionCashSummaries().filter((s) => s.key === 'R1' || s.key === 'R2');
   const byKey = {
     R1: summaries.find((s) => s.key === 'R1')!,
@@ -41,6 +53,7 @@ export const CashImpactStrip = ({ r1, r2 }: CashImpactStripProps) => {
   const cashLeader = byKey.R1.cashShare >= byKey.R2.cashShare ? 'R1' : 'R2';
   const commissionLeader = r1.commission >= r2.commission ? 'R1' : 'R2';
   const aligned = cashLeader === commissionLeader;
+  const periodNarrowed = monthFrom > 1 || monthTo < 11;
 
   return (
     <Card>
@@ -48,8 +61,20 @@ export const CashImpactStrip = ({ r1, r2 }: CashImpactStripProps) => {
         title="Czynności kasowe a wynik finansowy"
         subtitle="Udział koszyka kasowego (liczby) vs prowizyjne / zwroty z serii rejonów (zł)"
         icon={<Coins size={16} />}
+        actions={
+          <Badge tone="amber" title="Warstwa czynności nie ma dat miesięcznych">
+            czynności = zawsze I–XI
+          </Badge>
+        }
       />
       <div className="space-y-4 px-4 pb-4 sm:px-5">
+        <p className="text-[11px] leading-relaxed text-ink-muted" role="note">
+          Koszyk kasowy: {EMPLOYEE_PERIOD.from}–{EMPLOYEE_PERIOD.to} (pełny seed). Serie zł
+          {periodNarrowed
+            ? ` słuchają zakresu Porównania (${monthFrom}–${monthTo}/${year})`
+            : ` = wybrany zakres ${year}`}
+          . Warstwy nie są zsynchronizowane miesiąc↔miesiąc — to jawna luka modelu, nie błąd filtra.
+        </p>
         <div className="grid gap-4 md:grid-cols-2">
           {(['R1', 'R2'] as const).map((region) => {
             const cash = byKey[region];

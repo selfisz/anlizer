@@ -52,7 +52,7 @@ export const buildAnalysis = (
     },
     heatmap: buildHeatmap(rows),
     scatter: buildScatterSeries(rows, regions),
-    alerts: buildAlerts(rows, thresholds),
+    alerts: buildAlerts(rows, thresholds, allRows),
     regions,
     consistency: consistencyReport(rows),
     isEmpty: rows.length === 0,
