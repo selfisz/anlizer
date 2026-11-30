@@ -458,13 +458,31 @@ export interface RegionCashSummary {
   cashShare: number;
 }
 
+/** Agregat rejonu: sumy, koszyk kasowy, zajęcia (nazwa) i średnie na osobę. */
+export interface RegionActivityRollup extends RegionCashSummary {
+  zajecia: number;
+  zajeciaShare: number;
+  totalPerPerson: number;
+  cashPerPerson: number;
+  zajeciaPerPerson: number;
+}
+
+const emptyRegionCash = (key: 'R1' | 'R2' | 'OUT'): RegionCashSummary => ({
+  key,
+  employees: 0,
+  total: 0,
+  cash: 0,
+  other: 0,
+  cashShare: 0,
+});
+
 export const regionCashSummaries = (
   reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
 ): RegionCashSummary[] => {
   const buckets: Record<'R1' | 'R2' | 'OUT', RegionCashSummary> = {
-    R1: { key: 'R1', employees: 0, total: 0, cash: 0, other: 0, cashShare: 0 },
-    R2: { key: 'R2', employees: 0, total: 0, cash: 0, other: 0, cashShare: 0 },
-    OUT: { key: 'OUT', employees: 0, total: 0, cash: 0, other: 0, cashShare: 0 },
+    R1: emptyRegionCash('R1'),
+    R2: emptyRegionCash('R2'),
+    OUT: emptyRegionCash('OUT'),
   };
   for (const emp of reports) {
     const key = regionKey(emp.region);
@@ -479,6 +497,50 @@ export const regionCashSummaries = (
     bucket.cashShare = bucket.total > 0 ? (bucket.cash / bucket.total) * 100 : 0;
   }
   return [buckets.R1, buckets.R2, buckets.OUT];
+};
+
+export const regionActivityRollups = (
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): RegionActivityRollup[] => {
+  const buckets: Record<'R1' | 'R2' | 'OUT', RegionActivityRollup> = {
+    R1: { ...emptyRegionCash('R1'), zajecia: 0, zajeciaShare: 0, totalPerPerson: 0, cashPerPerson: 0, zajeciaPerPerson: 0 },
+    R2: { ...emptyRegionCash('R2'), zajecia: 0, zajeciaShare: 0, totalPerPerson: 0, cashPerPerson: 0, zajeciaPerPerson: 0 },
+    OUT: { ...emptyRegionCash('OUT'), zajecia: 0, zajeciaShare: 0, totalPerPerson: 0, cashPerPerson: 0, zajeciaPerPerson: 0 },
+  };
+  for (const emp of reports) {
+    const key = regionKey(emp.region);
+    const b = cashImpactBreakdown(emp);
+    const bucket = buckets[key];
+    bucket.employees += 1;
+    bucket.total += b.total;
+    bucket.cash += b.cash;
+    bucket.other += b.other;
+    bucket.zajecia += zajecieCount(emp);
+  }
+  for (const bucket of Object.values(buckets)) {
+    bucket.cashShare = bucket.total > 0 ? (bucket.cash / bucket.total) * 100 : 0;
+    bucket.zajeciaShare = bucket.total > 0 ? (bucket.zajecia / bucket.total) * 100 : 0;
+    const n = bucket.employees;
+    bucket.totalPerPerson = n > 0 ? bucket.total / n : 0;
+    bucket.cashPerPerson = n > 0 ? bucket.cash / n : 0;
+    bucket.zajeciaPerPerson = n > 0 ? bucket.zajecia / n : 0;
+  }
+  return [buckets.R1, buckets.R2, buckets.OUT];
+};
+
+/** Top typów czynności w rejonie (pełny mix albo tylko zajęcia / kasowe). */
+export const regionTopActivities = (
+  reports: EmployeeActivityReport[],
+  opts: { limit?: number; zajeciaOnly?: boolean; cashOnly?: boolean } = {},
+): Array<{ name: string; count: number; employees: number; cashImpact: boolean }> => {
+  const { limit = 6, zajeciaOnly = false, cashOnly = false } = opts;
+  return teamActivityTotals(reports)
+    .filter((row) => {
+      if (zajeciaOnly && !isZajecieActivity(row.name)) return false;
+      if (cashOnly && !row.cashImpact) return false;
+      return true;
+    })
+    .slice(0, limit);
 };
 
 /** Suma koszyka kasowego po nazwach czynności (dla porównania struktury). */
