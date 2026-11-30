@@ -1,17 +1,22 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ClipboardList, Coins, Users } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Coins, Trophy, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { Field, Select } from '@/components/ui/Field';
 import { Segmented } from '@/components/ui/Segmented';
 import {
+  DEFAULT_LEADERBOARD_ACTIVITY,
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
   activityMix,
   cashBasketByName,
   cashImpactBreakdown,
+  employeesByActivityDesc,
   employeesByCashShareDesc,
   employeesByTotalDesc,
+  isCashImpactActivity,
+  leaderboardActivityOptions,
   regionCashSummaries,
   regionKey,
   teamActivityTotals,
@@ -24,7 +29,7 @@ import { formatInteger, formatPercent } from '@/lib/format';
 
 type RegionFilter = 'ALL' | 'R1' | 'R2' | 'OUT';
 type ImpactFilter = 'ALL' | 'CASH' | 'OTHER';
-type ViewMode = 'list' | 'mix' | 'regions';
+type ViewMode = 'list' | 'ranking' | 'mix' | 'regions';
 type RankMode = 'total' | 'cashShare';
 
 const REGION_FILTERS: Array<{ value: RegionFilter; label: string }> = [
@@ -217,7 +222,25 @@ export const ActivitiesView = () => {
   const [impactFilter, setImpactFilter] = useState<ImpactFilter>('ALL');
   const [mode, setMode] = useState<ViewMode>('list');
   const [rankMode, setRankMode] = useState<RankMode>('cashShare');
+  const [activityName, setActivityName] = useState(DEFAULT_LEADERBOARD_ACTIVITY);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
+
+  const regionPool = useMemo(
+    () => employeesByTotalDesc().filter((emp) => matchesRegion(emp.region, regionFilter)),
+    [regionFilter],
+  );
+
+  const activityOptions = useMemo(() => {
+    const options = leaderboardActivityOptions(regionPool);
+    if (impactFilter === 'CASH') return options.filter((o) => o.cashImpact);
+    if (impactFilter === 'OTHER') return options.filter((o) => !o.cashImpact);
+    return options;
+  }, [regionPool, impactFilter]);
+
+  const resolvedActivity = useMemo(() => {
+    if (activityOptions.some((o) => o.name === activityName)) return activityName;
+    return activityOptions[0]?.name ?? DEFAULT_LEADERBOARD_ACTIVITY;
+  }, [activityOptions, activityName]);
 
   const ranked = useMemo(() => {
     if (rankMode === 'cashShare') return employeesByCashShareDesc();
@@ -229,8 +252,17 @@ export const ActivitiesView = () => {
     [ranked, regionFilter],
   );
 
+  const activityBoard = useMemo(
+    () => employeesByActivityDesc(resolvedActivity, regionPool),
+    [resolvedActivity, regionPool],
+  );
+
+  const activityBoardMax = Math.max(1, activityBoard[0]?.activityCount ?? 0);
+  const activityTeamTotal = activityBoard.reduce((sum, row) => sum + row.activityCount, 0);
+  const activityIsCash = isCashImpactActivity(resolvedActivity);
+
   const selected = selectedCode
-    ? ranked.find((emp) => emp.code === selectedCode) ?? null
+    ? (mode === 'ranking' ? activityBoard : ranked).find((emp) => emp.code === selectedCode) ?? null
     : null;
 
   const totals = useMemo(() => {
@@ -371,6 +403,7 @@ export const ActivitiesView = () => {
             size="sm"
             options={[
               { value: 'list', label: 'Lista osób' },
+              { value: 'ranking', label: 'Ranking' },
               { value: 'mix', label: 'Mix czynności' },
               { value: 'regions', label: 'Rejony' },
             ]}
@@ -390,8 +423,95 @@ export const ActivitiesView = () => {
               onChange={setRankMode}
             />
           ) : null}
+
+          {mode === 'ranking' ? (
+            <Field
+              label="Rodzaj czynności"
+              htmlFor="activity-leaderboard"
+              hint="Domyślnie koszyk kasowy · filtr kasowe/pozostałe zawęża listę"
+            >
+              <Select
+                id="activity-leaderboard"
+                value={resolvedActivity}
+                onChange={(event) => setActivityName(event.target.value)}
+              >
+                {activityOptions.map((opt) => (
+                  <option key={opt.name} value={opt.name}>
+                    {opt.cashImpact ? '● ' : '○ '}
+                    {opt.name} ({opt.count})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
         </div>
       </Card>
+
+      {mode === 'ranking' ? (
+        <Card>
+          <CardHeader
+            title={`Ranking — ${resolvedActivity}`}
+            subtitle={`${formatInteger(activityTeamTotal)} łącznie w filtrze · pasek względem lidera · ${activityIsCash ? 'czynność kasowa' : 'pozostała'}`}
+            icon={<Trophy size={16} />}
+          />
+          <ul className="divide-y divide-line/70 px-2 pb-2 sm:px-3">
+            {activityBoard.map((emp, index) => {
+              const barShare =
+                activityBoardMax > 0 ? (emp.activityCount / activityBoardMax) * 100 : 0;
+              const color = emp.region === null ? '#64748b' : REGION_COLORS[emp.region];
+              return (
+                <li key={emp.code}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCode(emp.code)}
+                    className={clsx(
+                      'no-tap-highlight flex w-full flex-col gap-2 rounded-xl px-2 py-3 text-left transition-colors',
+                      'hover:bg-surface-muted/80 active:bg-surface-muted',
+                      emp.activityCount === 0 && 'opacity-60',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="w-5 text-xs tabular text-ink-faint">{index + 1}</span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-base font-semibold tracking-wide text-ink">
+                              {emp.code}
+                            </span>
+                            <Badge tone={regionBadgeTone(emp.region)}>
+                              <span className="inline-flex items-center gap-1.5">
+                                <RegionDot region={emp.region} />
+                                {regionLabel(emp.region)}
+                              </span>
+                            </Badge>
+                            {index === 0 && emp.activityCount > 0 ? (
+                              <Badge tone="positive">lider</Badge>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-ink-muted">
+                            {formatPercent(emp.activityShareOfPerson, 1)} czynności osoby
+                            {' · '}
+                            {formatPercent(emp.activityShareOfTeam, 1)} tej czynności w filtrze
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-base font-semibold tabular text-ink">
+                          {formatInteger(emp.activityCount)}
+                        </p>
+                        <p className="text-[11px] tabular text-ink-muted">
+                          z {formatInteger(emp.total)}
+                        </p>
+                      </div>
+                    </div>
+                    <ShareBar share={barShare} color={color} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
 
       {mode === 'list' ? (
         <Card>
