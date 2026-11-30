@@ -17,13 +17,6 @@ export interface EmployeeActivityReport {
   activities: ActivityCount[];
   /** Razem z raportu źródłowego */
   total: number;
-  /**
-   * Kod odczytany z tytułu raportu.
-   * Dla BRGV tytuł był ucięty na zdjęciu — kod przypisany jako jedyny
-   * z listy rejonów bez potwierdzonego zdjęcia (dane z ae00…jpg).
-   */
-  codeConfidence: 'exact' | 'inferred';
-  sourceNote?: string;
 }
 
 export const EMPLOYEE_PERIOD = {
@@ -72,7 +65,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'BYWT',
     region: 'R1',
-    codeConfidence: 'exact',
     total: 5555,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 249 },
@@ -98,7 +90,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'BYZZ',
     region: 'R1',
-    codeConfidence: 'exact',
     total: 2543,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 123 },
@@ -124,7 +115,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'EWTY',
     region: 'R1',
-    codeConfidence: 'exact',
     total: 2236,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 2 },
@@ -154,7 +144,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'BKZC',
     region: 'R1',
-    codeConfidence: 'exact',
     total: 4170,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 972 },
@@ -180,7 +169,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'HAZO',
     region: 'R2',
-    codeConfidence: 'exact',
     total: 10856,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 6806 },
@@ -209,7 +197,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'BKTE',
     region: 'R2',
-    codeConfidence: 'exact',
     total: 3591,
     activities: [
       { name: 'Doręczenie odpisu tytułu wykonawczego', count: 23 },
@@ -233,7 +220,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'EWUA',
     region: 'R2',
-    codeConfidence: 'exact',
     total: 3052,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 1 },
@@ -259,16 +245,11 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'BRGV',
     region: 'R2',
-    codeConfidence: 'inferred',
-    sourceNote:
-      'Tytuł raportu ucięty na zdjęciu (ae00…). Kod BRGV przypisany jako jedyny z listy RII bez potwierdzonego odczytu; liczby z raportu Razem 3172.',
     total: 3172,
     activities: [
       { name: 'Automatyczne ustalenie majątku zobowiązanego', count: 17 },
-      // Na zdjęciu wiersz 2 wyglądał jak krótka pozycja „doręczenie…” (1) —
-      // analogicznie do BYWT/BYZZ: zarządzenie zabezpieczenia.
-      { name: 'Doręczenie odpisu zarządzenia zabezpieczenia', count: 1 },
-      { name: 'Doręczenie odpisu tytułu wykonawczego', count: 10 },
+      // Dwie linie w raporcie o tej samej nazwie (1 + 10) — scalone.
+      { name: 'Doręczenie odpisu tytułu wykonawczego', count: 11 },
       { name: 'Ogłoszenie licytacji', count: 4 },
       { name: 'Pobranie należności w urzędzie', count: 8 },
       { name: 'Przekazanie kwoty kosztów egzekucyjnych przez komornika sądowego', count: 104 },
@@ -293,7 +274,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'FUGK',
     region: null,
-    codeConfidence: 'exact',
     total: 471,
     activities: [
       { name: 'Doręczenie odpisu tytułu wykonawczego', count: 4 },
@@ -311,7 +291,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'EXFX',
     region: null,
-    codeConfidence: 'exact',
     total: 208,
     activities: [
       { name: 'Naliczenie opłaty manipulacyjnej', count: 3 },
@@ -329,7 +308,6 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   report({
     code: 'EWTZ',
     region: null,
-    codeConfidence: 'exact',
     total: 2124,
     activities: [
       { name: 'Doręczenie odpisu tytułu wykonawczego', count: 2113 },

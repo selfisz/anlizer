@@ -97,11 +97,6 @@ const EmployeeDetail = ({
                     {regionLabel(employee.region)}
                   </span>
                 </Badge>
-                {employee.codeConfidence === 'inferred' ? (
-                  <Badge tone="warn" title={employee.sourceNote}>
-                    kod z inferencji
-                  </Badge>
-                ) : null}
               </div>
             </div>
             <div className="text-right">
@@ -114,12 +109,6 @@ const EmployeeDetail = ({
               </p>
             </div>
           </div>
-
-          {employee.sourceNote ? (
-            <p className="rounded-xl border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-ink-muted">
-              {employee.sourceNote}
-            </p>
-          ) : null}
         </div>
       </Card>
 
@@ -286,9 +275,6 @@ export const ActivitiesView = () => {
                                 {regionLabel(emp.region)}
                               </span>
                             </Badge>
-                            {emp.codeConfidence === 'inferred' ? (
-                              <Badge tone="warn">?</Badge>
-                            ) : null}
                           </div>
                           <p className="mt-0.5 text-[11px] text-ink-muted">
                             {emp.activities.length} rodzajów czynności
