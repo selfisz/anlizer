@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ClipboardList, Users } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Coins, Users } from 'lucide-react';
 import clsx from 'clsx';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
@@ -8,9 +8,14 @@ import {
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
   activityMix,
+  cashBasketByName,
+  cashImpactBreakdown,
+  employeesByCashShareDesc,
   employeesByTotalDesc,
+  regionCashSummaries,
   regionKey,
   teamActivityTotals,
+  withCashImpact,
   type EmployeeActivityReport,
   type EmployeeRegion,
 } from '@/data/employees';
@@ -18,7 +23,9 @@ import { REGION_COLORS } from '@/data/seed';
 import { formatInteger, formatPercent } from '@/lib/format';
 
 type RegionFilter = 'ALL' | 'R1' | 'R2' | 'OUT';
-type ViewMode = 'list' | 'mix';
+type ImpactFilter = 'ALL' | 'CASH' | 'OTHER';
+type ViewMode = 'list' | 'mix' | 'regions';
+type RankMode = 'total' | 'cashShare';
 
 const REGION_FILTERS: Array<{ value: RegionFilter; label: string }> = [
   { value: 'ALL', label: 'Wszyscy' },
@@ -26,6 +33,15 @@ const REGION_FILTERS: Array<{ value: RegionFilter; label: string }> = [
   { value: 'R2', label: 'Rejon II' },
   { value: 'OUT', label: 'Poza' },
 ];
+
+const IMPACT_FILTERS: Array<{ value: ImpactFilter; label: string }> = [
+  { value: 'ALL', label: 'Wszystkie' },
+  { value: 'CASH', label: 'Kasowe' },
+  { value: 'OTHER', label: 'Pozostałe' },
+];
+
+const CASH_COLOR = '#0f766e';
+const OTHER_COLOR = '#94a3b8';
 
 const matchesRegion = (region: EmployeeRegion, filter: RegionFilter): boolean => {
   if (filter === 'ALL') return true;
@@ -54,6 +70,26 @@ const RegionDot = ({ region }: { region: EmployeeRegion }) => {
   );
 };
 
+const DualShareBar = ({ cashShare }: { cashShare: number }) => {
+  const cash = Math.min(100, Math.max(0, cashShare));
+  const other = Math.max(0, 100 - cash);
+  return (
+    <div
+      className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-muted"
+      title={`Kasowe ${cash.toFixed(1)} % · pozostałe ${other.toFixed(1)} %`}
+    >
+      <div
+        className="h-full transition-[width] duration-500 ease-out"
+        style={{ width: `${cash}%`, backgroundColor: CASH_COLOR }}
+      />
+      <div
+        className="h-full transition-[width] duration-500 ease-out"
+        style={{ width: `${other}%`, backgroundColor: OTHER_COLOR }}
+      />
+    </div>
+  );
+};
+
 const ShareBar = ({ share, color }: { share: number; color: string }) => (
   <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
     <div
@@ -65,14 +101,20 @@ const ShareBar = ({ share, color }: { share: number; color: string }) => (
 
 const EmployeeDetail = ({
   employee,
+  impactFilter,
   onBack,
 }: {
   employee: EmployeeActivityReport;
+  impactFilter: ImpactFilter;
   onBack: () => void;
 }) => {
   const mix = useMemo(() => activityMix(employee), [employee]);
-  const barColor =
-    employee.region === null ? '#64748b' : REGION_COLORS[employee.region];
+  const breakdown = useMemo(() => cashImpactBreakdown(employee), [employee]);
+  const filteredMix = useMemo(() => {
+    if (impactFilter === 'CASH') return mix.filter((row) => row.cashImpact);
+    if (impactFilter === 'OTHER') return mix.filter((row) => !row.cashImpact);
+    return mix;
+  }, [mix, impactFilter]);
 
   return (
     <div className="space-y-4 animate-fade-up">
@@ -97,6 +139,9 @@ const EmployeeDetail = ({
                     {regionLabel(employee.region)}
                   </span>
                 </Badge>
+                <Badge tone="positive" title="Udział koszyka kasowego w sumie czynności">
+                  kasowe {formatPercent(breakdown.cashShare, 1)}
+                </Badge>
               </div>
             </div>
             <div className="text-right">
@@ -109,30 +154,55 @@ const EmployeeDetail = ({
               </p>
             </div>
           </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-line/80 bg-surface-muted/60 px-3 py-2.5">
+              <p className="text-xs text-ink-muted">Koszyk kasowy</p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">{formatInteger(breakdown.cash)}</p>
+              <p className="text-[11px] tabular text-ink-muted">{formatPercent(breakdown.cashShare, 1)}</p>
+            </div>
+            <div className="rounded-xl border border-line/80 bg-surface-muted/60 px-3 py-2.5">
+              <p className="text-xs text-ink-muted">Pozostałe czynności</p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">{formatInteger(breakdown.other)}</p>
+              <p className="text-[11px] tabular text-ink-muted">{formatPercent(breakdown.otherShare, 1)}</p>
+            </div>
+          </div>
+          <DualShareBar cashShare={breakdown.cashShare} />
+          <p className="text-[11px] leading-relaxed text-ink-faint">
+            Kasowe = zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego i wpłata po wyegzekwowaniu.
+            Wpłaty wierzycielowi (po/przed wszczęciem) nie są kasowe.
+          </p>
         </div>
       </Card>
 
       <Card>
         <CardHeader
           title="Struktura czynności"
-          subtitle={`${mix.length} rodzajów · udział w sumie pracownika`}
+          subtitle={`${filteredMix.length} rodzajów · udział w sumie pracownika`}
           icon={<ClipboardList size={16} />}
         />
         <ul className="divide-y divide-line/70 px-2 pb-3 sm:px-3">
-          {mix.map((row, index) => (
+          {filteredMix.map((row, index) => (
             <li key={row.name} className="px-2 py-3 sm:px-2">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 text-sm leading-snug text-ink">
-                  <span className="mr-2 text-xs tabular text-ink-faint">{index + 1}.</span>
-                  {row.name}
-                </p>
+                <div className="min-w-0">
+                  <p className="text-sm leading-snug text-ink">
+                    <span className="mr-2 text-xs tabular text-ink-faint">{index + 1}.</span>
+                    {row.name}
+                  </p>
+                  <div className="mt-1">
+                    <Badge tone={row.cashImpact ? 'positive' : 'neutral'}>
+                      {row.cashImpact ? 'kasowa' : 'pozostała'}
+                    </Badge>
+                  </div>
+                </div>
                 <div className="shrink-0 text-right">
                   <p className="text-sm font-semibold tabular text-ink">{formatInteger(row.count)}</p>
                   <p className="text-[11px] tabular text-ink-muted">{formatPercent(row.share, 1)}</p>
                 </div>
               </div>
               <div className="mt-2">
-                <ShareBar share={row.share} color={barColor} />
+                <ShareBar share={row.share} color={row.cashImpact ? CASH_COLOR : OTHER_COLOR} />
               </div>
             </li>
           ))}
@@ -144,10 +214,16 @@ const EmployeeDetail = ({
 
 export const ActivitiesView = () => {
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('ALL');
+  const [impactFilter, setImpactFilter] = useState<ImpactFilter>('ALL');
   const [mode, setMode] = useState<ViewMode>('list');
+  const [rankMode, setRankMode] = useState<RankMode>('cashShare');
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
-  const ranked = useMemo(() => employeesByTotalDesc(), []);
+  const ranked = useMemo(() => {
+    if (rankMode === 'cashShare') return employeesByCashShareDesc();
+    return employeesByTotalDesc().map(withCashImpact);
+  }, [rankMode]);
+
   const filtered = useMemo(
     () => ranked.filter((emp) => matchesRegion(emp.region, regionFilter)),
     [ranked, regionFilter],
@@ -159,21 +235,49 @@ export const ActivitiesView = () => {
 
   const totals = useMemo(() => {
     const sum = filtered.reduce((acc, emp) => acc + emp.total, 0);
+    const cash = filtered.reduce((acc, emp) => acc + emp.cash, 0);
     const byRegion = {
       R1: filtered.filter((e) => e.region === 'R1').length,
       R2: filtered.filter((e) => e.region === 'R2').length,
       OUT: filtered.filter((e) => e.region === null).length,
     };
-    return { sum, count: filtered.length, byRegion };
+    return {
+      sum,
+      cash,
+      other: sum - cash,
+      cashShare: sum > 0 ? (cash / sum) * 100 : 0,
+      count: filtered.length,
+      byRegion,
+    };
   }, [filtered]);
 
-  const teamMix = useMemo(() => teamActivityTotals(filtered).slice(0, 12), [filtered]);
+  const teamMix = useMemo(() => {
+    const rows = teamActivityTotals(filtered);
+    if (impactFilter === 'CASH') return rows.filter((r) => r.cashImpact).slice(0, 12);
+    if (impactFilter === 'OTHER') return rows.filter((r) => !r.cashImpact).slice(0, 12);
+    return rows.slice(0, 12);
+  }, [filtered, impactFilter]);
+
   const teamTotal = Math.max(1, totals.sum);
+  const regionSummaries = useMemo(() => regionCashSummaries(filtered), [filtered]);
+  const regionCashBasket = useMemo(() => {
+    const groups: Array<{ key: 'R1' | 'R2' | 'OUT'; label: string; rows: ReturnType<typeof cashBasketByName> }> = [
+      { key: 'R1', label: EMPLOYEE_REGION_LABELS.R1, rows: [] },
+      { key: 'R2', label: EMPLOYEE_REGION_LABELS.R2, rows: [] },
+      { key: 'OUT', label: EMPLOYEE_REGION_LABELS.OUT, rows: [] },
+    ];
+    for (const group of groups) {
+      const people = filtered.filter((e) => regionKey(e.region) === group.key);
+      group.rows = cashBasketByName(people).slice(0, 6);
+    }
+    return groups.filter((g) => g.rows.length > 0);
+  }, [filtered]);
 
   if (selected) {
     return (
       <EmployeeDetail
         employee={selected}
+        impactFilter={impactFilter}
         onBack={() => setSelectedCode(null)}
       />
     );
@@ -187,7 +291,7 @@ export const ActivitiesView = () => {
             <div>
               <h1 className="text-lg font-semibold text-ink">Czynności pracowników</h1>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Okres {EMPLOYEE_PERIOD.from}–{EMPLOYEE_PERIOD.to} · jeden raport = jedna osoba
+                Okres {EMPLOYEE_PERIOD.from}–{EMPLOYEE_PERIOD.to} · koszyk kasowy vs pozostałe
               </p>
             </div>
             <div className="flex items-center gap-2 text-ink-muted">
@@ -219,6 +323,33 @@ export const ActivitiesView = () => {
             ))}
           </div>
 
+          <div className="rounded-xl border border-line/80 bg-surface-muted/40 px-3 py-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs text-ink-muted">Udział koszyka kasowego w filtrze</p>
+                <p className="mt-1 text-xl font-semibold tabular text-ink">
+                  {formatPercent(totals.cashShare, 1)}
+                </p>
+                <p className="mt-0.5 text-[11px] tabular text-ink-muted">
+                  {formatInteger(totals.cash)} kasowych · {formatInteger(totals.other)} pozostałych
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-ink-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CASH_COLOR }} />
+                  kasowe
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: OTHER_COLOR }} />
+                  pozostałe
+                </span>
+              </div>
+            </div>
+            <div className="mt-3">
+              <DualShareBar cashShare={totals.cashShare} />
+            </div>
+          </div>
+
           <Segmented
             ariaLabel="Filtr rejonu"
             size="sm"
@@ -228,29 +359,54 @@ export const ActivitiesView = () => {
           />
 
           <Segmented
+            ariaLabel="Filtr wpływu kasowego"
+            size="sm"
+            options={IMPACT_FILTERS}
+            value={impactFilter}
+            onChange={setImpactFilter}
+          />
+
+          <Segmented
             ariaLabel="Tryb widoku"
             size="sm"
             options={[
               { value: 'list', label: 'Lista osób' },
               { value: 'mix', label: 'Mix czynności' },
+              { value: 'regions', label: 'Rejony' },
             ]}
             value={mode}
             onChange={setMode}
           />
+
+          {mode === 'list' ? (
+            <Segmented
+              ariaLabel="Sortowanie listy"
+              size="sm"
+              options={[
+                { value: 'cashShare', label: 'Wg udziału kasowego' },
+                { value: 'total', label: 'Wg sumy czynności' },
+              ]}
+              value={rankMode}
+              onChange={setRankMode}
+            />
+          ) : null}
         </div>
       </Card>
 
       {mode === 'list' ? (
         <Card>
           <CardHeader
-            title="Pracownicy wg sumy czynności"
-            subtitle="Kliknij osobę, żeby zobaczyć szczegółowy rozkład"
-            icon={<Users size={16} />}
+            title={
+              rankMode === 'cashShare'
+                ? 'Pracownicy wg udziału koszyka kasowego'
+                : 'Pracownicy wg sumy czynności'
+            }
+            subtitle="Pasek: kasowe (zielony) vs pozostałe · kliknij osobę"
+            icon={<Coins size={16} />}
           />
           <ul className="divide-y divide-line/70 px-2 pb-2 sm:px-3">
             {filtered.map((emp, index) => {
-              const share = totals.sum > 0 ? (emp.total / totals.sum) * 100 : 0;
-              const color = emp.region === null ? '#64748b' : REGION_COLORS[emp.region];
+              const shareOfFilter = totals.sum > 0 ? (emp.total / totals.sum) * 100 : 0;
               return (
                 <li key={emp.code}>
                   <button
@@ -277,29 +433,41 @@ export const ActivitiesView = () => {
                             </Badge>
                           </div>
                           <p className="mt-0.5 text-[11px] text-ink-muted">
-                            {emp.activities.length} rodzajów czynności
+                            kasowe {formatInteger(emp.cash)} · pozostałe {formatInteger(emp.other)}
+                            {' · '}
+                            {formatPercent(shareOfFilter, 1)} sumy filtra
                           </p>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-base font-semibold tabular text-ink">
-                          {formatInteger(emp.total)}
+                          {formatPercent(emp.cashShare, 1)}
                         </p>
-                        <p className="text-[11px] tabular text-ink-muted">{formatPercent(share, 1)}</p>
+                        <p className="text-[11px] tabular text-ink-muted">
+                          {formatInteger(emp.total)} razem
+                        </p>
                       </div>
                     </div>
-                    <ShareBar share={share} color={color} />
+                    <DualShareBar cashShare={emp.cashShare} />
                   </button>
                 </li>
               );
             })}
           </ul>
         </Card>
-      ) : (
+      ) : null}
+
+      {mode === 'mix' ? (
         <Card>
           <CardHeader
-            title="Najczęstsze czynności w filtrze"
-            subtitle="Suma po wybranych osobach · top 12"
+            title={
+              impactFilter === 'CASH'
+                ? 'Koszyk kasowy w filtrze'
+                : impactFilter === 'OTHER'
+                  ? 'Pozostałe czynności w filtrze'
+                  : 'Najczęstsze czynności w filtrze'
+            }
+            subtitle="Suma po wybranych osobach · top 12 · bez kwot zł (tylko liczby)"
             icon={<ClipboardList size={16} />}
           />
           <ul className="divide-y divide-line/70 px-2 pb-3 sm:px-3">
@@ -308,10 +476,17 @@ export const ActivitiesView = () => {
               return (
                 <li key={row.name} className="px-2 py-3">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 text-sm leading-snug text-ink">
-                      <span className="mr-2 text-xs tabular text-ink-faint">{index + 1}.</span>
-                      {row.name}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="text-sm leading-snug text-ink">
+                        <span className="mr-2 text-xs tabular text-ink-faint">{index + 1}.</span>
+                        {row.name}
+                      </p>
+                      <div className="mt-1">
+                        <Badge tone={row.cashImpact ? 'positive' : 'neutral'}>
+                          {row.cashImpact ? 'kasowa' : 'pozostała'}
+                        </Badge>
+                      </div>
+                    </div>
                     <div className="shrink-0 text-right">
                       <p className="text-sm font-semibold tabular text-ink">
                         {formatInteger(row.count)}
@@ -322,14 +497,106 @@ export const ActivitiesView = () => {
                     </div>
                   </div>
                   <div className="mt-2">
-                    <ShareBar share={share} color="#0f766e" />
+                    <ShareBar
+                      share={share}
+                      color={row.cashImpact ? CASH_COLOR : OTHER_COLOR}
+                    />
                   </div>
                 </li>
               );
             })}
           </ul>
         </Card>
-      )}
+      ) : null}
+
+      {mode === 'regions' ? (
+        <div className="space-y-5">
+          <Card>
+            <CardHeader
+              title="Porównanie koszyka kasowego między rejonami"
+              subtitle="Udział i liczba czynności kasowych · zł tylko w zakładce Porównanie (serie finansowe)"
+              icon={<Coins size={16} />}
+            />
+            <div className="space-y-4 px-4 pb-4 sm:px-5">
+              {regionSummaries.map((row) => {
+                const color =
+                  row.key === 'OUT' ? '#64748b' : REGION_COLORS[row.key];
+                return (
+                  <div key={row.key} className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: color }}
+                        />
+                        <p className="text-sm font-medium text-ink">
+                          {EMPLOYEE_REGION_LABELS[row.key]}
+                        </p>
+                        <span className="text-[11px] text-ink-faint">
+                          {row.employees} os.
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-semibold tabular text-ink">
+                          {formatPercent(row.cashShare, 1)}
+                        </p>
+                        <p className="text-[11px] tabular text-ink-muted">
+                          {formatInteger(row.cash)} / {formatInteger(row.total)}
+                        </p>
+                      </div>
+                    </div>
+                    <DualShareBar cashShare={row.cashShare} />
+                  </div>
+                );
+              })}
+              <p className="text-[11px] leading-relaxed text-ink-faint">
+                Wyższy udział kasowy nie oznacza automatycznie wyższych prowizyjnych — to zestawienie
+                liczby czynności. Kwoty prowizyjne / bezprowizyjne / zwroty pochodzą wyłącznie z
+                miesięcznych serii rejonów.
+              </p>
+            </div>
+          </Card>
+
+          {regionCashBasket.map((group) => (
+            <Card key={group.key}>
+              <CardHeader
+                title={`Koszyk kasowy — ${group.label}`}
+                subtitle="Top czynności z wpływem na prowizyjne"
+                icon={<ClipboardList size={16} />}
+              />
+              <ul className="divide-y divide-line/70 px-2 pb-3 sm:px-3">
+                {group.rows.map((row, index) => {
+                  const summary = regionSummaries.find((s) => s.key === group.key);
+                  const share = summary && summary.cash > 0 ? (row.count / summary.cash) * 100 : 0;
+                  const color =
+                    group.key === 'OUT' ? '#64748b' : REGION_COLORS[group.key];
+                  return (
+                    <li key={row.name} className="px-2 py-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="min-w-0 text-sm leading-snug text-ink">
+                          <span className="mr-2 text-xs tabular text-ink-faint">{index + 1}.</span>
+                          {row.name}
+                        </p>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-semibold tabular text-ink">
+                            {formatInteger(row.count)}
+                          </p>
+                          <p className="text-[11px] text-ink-muted">
+                            {formatPercent(share, 1)} koszyka
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-2">
+                        <ShareBar share={share} color={color} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown } from 'lucide-react';
 import { AlertsPanel } from '@/components/AlertsPanel';
+import { CashImpactStrip } from '@/components/CashImpactStrip';
 import { InsightsPanel } from '@/components/InsightsPanel';
 import { MonthDuelStrip } from '@/components/MonthDuelStrip';
 import { RegionDuelBoard } from '@/components/RegionDuelBoard';
@@ -59,6 +60,7 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
       {showRegionSplit ? (
         <>
           <RegionDuelBoard r1={byRegion.R1} r2={byRegion.R2} />
+          <CashImpactStrip r1={byRegion.R1} r2={byRegion.R2} />
           <MonthDuelStrip rows={analysis.rows} />
         </>
       ) : (

@@ -1,3 +1,4 @@
+import { regionCashSummaries } from '@/data/employees';
 import { REGION_LABELS, REGION_SHORT } from '@/data/seed';
 import { formatCurrency, formatInteger, formatPercent, formatSignedPercent } from '@/lib/format';
 import type { Analysis } from '@/lib/analysis';
@@ -107,13 +108,42 @@ const compareRegions = (a: RegionQuality, b: RegionQuality): InsightItem[] => {
       kind: 'verdict',
       tone: 'warn',
       title: `${REGION_LABELS[worseNoComm.region]} ma więcej bezprowizyjnych`,
-      body: `Bezprowizyjne to ruch bez zarobku: ${formatPercent(worseNoComm.noCommissionShare, 2)} udziału w ${REGION_SHORT[worseNoComm.region]} wobec ${formatPercent(betterNoComm.noCommissionShare, 2)} w ${REGION_SHORT[betterNoComm.region]}. Wolumen wygląda na duży, ale nie buduje wyniku.`,
+      body: `Bezprowizyjne to ruch bez zarobku: ${formatPercent(worseNoComm.noCommissionShare, 2)} udziału w ${REGION_SHORT[worseNoComm.region]} wobec ${formatPercent(betterNoComm.noCommissionShare, 2)} w ${REGION_SHORT[betterNoComm.region]}. Dużo wpłat bezprowizyjnych nie buduje wyniku.`,
       region: worseNoComm.region,
       priority: 30,
     });
   }
 
   return items;
+};
+
+const cashImpactVerdict = (a: RegionQuality, b: RegionQuality): InsightItem | null => {
+  const cashA = regionCashSummaries().find((s) => s.key === a.region);
+  const cashB = regionCashSummaries().find((s) => s.key === b.region);
+  if (!cashA || !cashB || cashA.key === 'OUT' || cashB.key === 'OUT') return null;
+
+  const higherCash = cashA.cashShare >= cashB.cashShare ? cashA : cashB;
+  const lowerCash = higherCash.key === cashA.key ? cashB : cashA;
+  if (higherCash.key === 'OUT' || lowerCash.key === 'OUT') return null;
+
+  const higherCashRegion: RegionId = higherCash.key;
+  const lowerCashRegion: RegionId = lowerCash.key;
+  const higherFin = a.aggregate.commission >= b.aggregate.commission ? a : b;
+  const aligned = higherCashRegion === higherFin.region;
+
+  return {
+    id: 'verdict-cash-basket',
+    kind: 'verdict',
+    tone: aligned ? 'good' : 'warn',
+    title: aligned
+      ? `${REGION_LABELS[higherCashRegion]} łączy wyższy udział kasowy z wyższymi prowizyjnymi`
+      : `Koszyk kasowy i prowizyjne rozchodzą się między rejonami`,
+    body: aligned
+      ? `Udział czynności kasowych: ${REGION_SHORT[higherCashRegion]} ${formatPercent(higherCash.cashShare, 1)} vs ${REGION_SHORT[lowerCashRegion]} ${formatPercent(lowerCash.cashShare, 1)}. Kierunek zgodny z prowizyjnymi (${formatCurrency(higherFin.aggregate.commission, 0)} w ${REGION_SHORT[higherFin.region]}) — bez przypisywania zł do pojedynczej czynności.`
+      : `Więcej czynności kasowych (udział) ma ${REGION_SHORT[higherCashRegion]} (${formatPercent(higherCash.cashShare, 1)}), a wyższe prowizyjne ${REGION_SHORT[higherFin.region]} (${formatCurrency(higherFin.aggregate.commission, 0)}). Liczby czynności i serie zł mierzą co innego — nie mylić udziału kasowego z wynikiem.`,
+    region: higherCashRegion,
+    priority: 25,
+  };
 };
 
 const buildRegionItems = (q: RegionQuality, peer: RegionQuality | null): InsightItem[] => {
@@ -165,7 +195,7 @@ const buildRegionItems = (q: RegionQuality, peer: RegionQuality | null): Insight
       priority: 3,
       region: q.region,
       title: `${short}: ogranicz bezprowizyjne`,
-      body: `Udział ${formatPercent(q.noCommissionShare, 2)} oznacza pracę bez zarobku. Przenieś możliwy wolumen na ścieżkę prowizyjną albo odfiltruj sprawy, które tylko „robią ZDP” bez wyniku.`,
+      body: `Udział ${formatPercent(q.noCommissionShare, 2)} oznacza pracę bez zarobku. Przenieś możliwe wpłaty na ścieżkę prowizyjną albo odfiltruj sprawy, które tylko „robią ZDP” bez wyniku.`,
     });
   }
 
@@ -236,7 +266,11 @@ export const buildInsightReport = (analysis: Analysis): InsightReport => {
     });
   }
 
-  if (hasBoth) verdicts.push(...compareRegions(q1, q2));
+  if (hasBoth) {
+    verdicts.push(...compareRegions(q1, q2));
+    const cashVerdict = cashImpactVerdict(q1, q2);
+    if (cashVerdict) verdicts.push(cashVerdict);
+  }
 
   const actions = uniqueById(regionItems.filter((item) => item.kind === 'action')).sort(
     (a, b) => a.priority - b.priority || a.title.localeCompare(b.title, 'pl'),
