@@ -10,12 +10,14 @@ import { ActivitiesView } from '@/components/views/ActivitiesView';
 import { DashboardView } from '@/components/views/DashboardView';
 import { DataView } from '@/components/views/DataView';
 import { SettingsView } from '@/components/views/SettingsView';
+import { applyExfxVisibility } from '@/data/exfx';
 import { MONTH_NAMES, REGION_LABELS, SEED_YEAR } from '@/data/seed';
 import { useDataset } from '@/hooks/useDataset';
 import { useIsOnline } from '@/hooks/useMediaQuery';
 import { usePwa } from '@/hooks/usePwa';
 import { useTheme } from '@/hooks/useTheme';
 import { buildAnalysis } from '@/lib/analysis';
+import { enrichEntries } from '@/lib/metrics';
 import { ThemeProvider } from '@/theme-context';
 import type { ViewId } from '@/types';
 
@@ -25,6 +27,7 @@ const DEFAULT_FILTER: FilterState = {
   monthTo: 12,
   year: SEED_YEAR,
   metric: 'total',
+  includeExfx: true,
 };
 
 const FILTER_HIDDEN: ViewId[] = ['dane', 'czynnosci', 'ustawienia'];
@@ -41,9 +44,14 @@ export const App = () => {
     year: dataset.years[0] ?? SEED_YEAR,
   }));
 
+  const analysisRows = useMemo(() => {
+    const visible = applyExfxVisibility(dataset.entries, filter.includeExfx);
+    return enrichEntries(visible);
+  }, [dataset.entries, filter.includeExfx]);
+
   const analysis = useMemo(
-    () => buildAnalysis(dataset.rows, filter, dataset.thresholds),
-    [dataset.rows, dataset.thresholds, filter],
+    () => buildAnalysis(analysisRows, filter, dataset.thresholds),
+    [analysisRows, dataset.thresholds, filter],
   );
 
   const updateFilter = useCallback((patch: Partial<FilterState>) => {
@@ -59,7 +67,8 @@ export const App = () => {
     filter.region === DEFAULT_FILTER.region &&
     filter.monthFrom === DEFAULT_FILTER.monthFrom &&
     filter.monthTo === DEFAULT_FILTER.monthTo &&
-    filter.metric === DEFAULT_FILTER.metric;
+    filter.metric === DEFAULT_FILTER.metric &&
+    filter.includeExfx === DEFAULT_FILTER.includeExfx;
 
   const months = analysis.rows.map((row) => row.month);
   const periodLabel =
@@ -123,9 +132,19 @@ export const App = () => {
                   metric={filter.metric}
                   thresholds={dataset.thresholds}
                   showRegionSplit={showRegionSplit}
+                  includeExfx={filter.includeExfx}
+                  year={filter.year}
+                  monthFrom={filter.monthFrom}
+                  monthTo={filter.monthTo}
                 />
               ) : null}
-              {view === 'tabela' ? <DataTable rows={analysis.rows} region={filter.region} /> : null}
+              {view === 'tabela' ? (
+                <DataTable
+                  rows={analysis.rows}
+                  region={filter.region}
+                  includeExfx={filter.includeExfx}
+                />
+              ) : null}
               {view === 'dane' ? (
                 <DataView
                   entries={dataset.entries}

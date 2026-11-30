@@ -1,5 +1,6 @@
 import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ExfxToggle } from '@/components/ExfxToggle';
 import { Segmented } from '@/components/ui/Segmented';
 import { Select } from '@/components/ui/Field';
 import { MONTH_NAMES, REGION_LABELS } from '@/data/seed';
@@ -12,6 +13,8 @@ export interface FilterState {
   monthTo: number;
   year: number;
   metric: MetricKey;
+  /** true = serie źródłowe z kwotami EXFX; false = odjęte EXFX */
+  includeExfx: boolean;
 }
 
 interface FilterBarProps {
@@ -122,6 +125,21 @@ export const FilterBar = ({ value, years, onChange, onReset, isDefault }: Filter
         >
           Wyczyść filtry
         </Button>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2 border-t border-line/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-faint">EXFX</p>
+          <p className="max-w-xl text-[11px] leading-relaxed text-ink-muted">
+            Nieruchomości poza składem rejonu — kwoty w seriach RI/RII. „Bez EXFX” odejmuje je od
+            Porównania i Tabeli.
+          </p>
+        </div>
+        <ExfxToggle
+          className="w-full max-w-xs sm:w-64"
+          value={value.includeExfx ? 'with' : 'without'}
+          onChange={(mode) => onChange({ includeExfx: mode === 'with' })}
+        />
       </div>
     </section>
   );
