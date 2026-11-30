@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { ClipboardList, Coins } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -12,6 +12,7 @@ import {
   regionActivityRollups,
   regionKey,
   regionTopActivities,
+  withZajeciaOnlyView,
   type EmployeeActivityReport,
   type RegionActivityRollup,
 } from '@/data/employees';
@@ -19,6 +20,8 @@ import { REGION_COLORS, REGION_SHORT } from '@/data/seed';
 import { formatInteger, formatPercent, formatSignedPercent } from '@/lib/format';
 
 type OutMode = 'hide' | 'show';
+/** Pełny zakres vs filtr widoku po nazwie „zajęcie” (bez mutacji danych źródłowych). */
+type ScopeMode = 'all' | 'zajecia';
 type TopMode = 'all' | 'cash' | 'zajecia';
 
 interface RegionActivitiesCompareProps {
@@ -73,10 +76,12 @@ const RegionHero = ({
   rollup,
   totalLeader,
   cashLeader,
+  zajeciaOnly,
 }: {
   rollup: RegionActivityRollup;
   totalLeader: 'R1' | 'R2';
   cashLeader: 'R1' | 'R2';
+  zajeciaOnly: boolean;
 }) => {
   const region = rollup.key as 'R1' | 'R2';
   const color = REGION_COLORS[region];
@@ -105,29 +110,34 @@ const RegionHero = ({
         {formatInteger(rollup.total)}
       </p>
       <p className="mt-2 text-sm text-ink-muted">
-        {rollup.employees} os. · kasowe {formatInteger(rollup.cash)} · zajęcia{' '}
-        {formatInteger(rollup.zajecia)}
+        {zajeciaOnly
+          ? `${rollup.employees} os. · zajęcia (nazwa) · kasowe wśród nich ${formatInteger(rollup.cash)}`
+          : `${rollup.employees} os. · kasowe ${formatInteger(rollup.cash)} · zajęcia ${formatInteger(rollup.zajecia)}`}
       </p>
 
       <div className="mt-4 space-y-3">
         <div>
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <span className="text-[11px] text-ink-muted">Koszyk kasowy</span>
+            <span className="text-[11px] text-ink-muted">
+              {zajeciaOnly ? 'Kasowe wśród zajęć' : 'Koszyk kasowy'}
+            </span>
             <span className="text-sm font-semibold tabular text-ink">
               {formatPercent(rollup.cashShare, 1)}
             </span>
           </div>
           <DualShareBar cashShare={rollup.cashShare} cashColor={color} />
         </div>
-        <div>
-          <div className="mb-1 flex items-baseline justify-between gap-2">
-            <span className="text-[11px] text-ink-muted">Tylko zajęcia</span>
-            <span className="text-sm font-semibold tabular text-ink">
-              {formatPercent(rollup.zajeciaShare, 1)}
-            </span>
+        {zajeciaOnly ? null : (
+          <div>
+            <div className="mb-1 flex items-baseline justify-between gap-2">
+              <span className="text-[11px] text-ink-muted">Tylko zajęcia</span>
+              <span className="text-sm font-semibold tabular text-ink">
+                {formatPercent(rollup.zajeciaShare, 1)}
+              </span>
+            </div>
+            <DualShareBar cashShare={rollup.zajeciaShare} cashColor={color} />
           </div>
-          <DualShareBar cashShare={rollup.zajeciaShare} cashColor={color} />
-        </div>
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -137,12 +147,14 @@ const RegionHero = ({
         <span className="chip border border-line bg-surface-muted text-ink-muted">
           kasowe {formatInteger(Math.round(rollup.cashPerPerson))} / os.
         </span>
-        <span className="chip border border-line bg-surface-muted text-ink-muted">
-          zajęcia {formatInteger(Math.round(rollup.zajeciaPerPerson))} / os.
-        </span>
+        {zajeciaOnly ? null : (
+          <span className="chip border border-line bg-surface-muted text-ink-muted">
+            zajęcia {formatInteger(Math.round(rollup.zajeciaPerPerson))} / os.
+          </span>
+        )}
         {isTotalLead ? (
           <span className="chip border border-transparent text-white" style={{ background: color }}>
-            więcej czynności
+            {zajeciaOnly ? 'więcej zajęć' : 'więcej czynności'}
           </span>
         ) : null}
         {isCashLead ? (
@@ -159,9 +171,16 @@ export const RegionActivitiesCompare = ({
   reports = EMPLOYEE_REPORTS,
 }: RegionActivitiesCompareProps) => {
   const [outMode, setOutMode] = useState<OutMode>('hide');
+  const [scopeMode, setScopeMode] = useState<ScopeMode>('all');
   const [topMode, setTopMode] = useState<TopMode>('cash');
 
-  const rollups = regionActivityRollups(reports);
+  const zajeciaOnly = scopeMode === 'zajecia';
+  const viewReports = useMemo(
+    () => (zajeciaOnly ? withZajeciaOnlyView(reports) : reports),
+    [reports, zajeciaOnly],
+  );
+
+  const rollups = regionActivityRollups(viewReports);
   const r1 = rollups.find((r) => r.key === 'R1')!;
   const r2 = rollups.find((r) => r.key === 'R2')!;
   const out = rollups.find((r) => r.key === 'OUT')!;
@@ -173,47 +192,55 @@ export const RegionActivitiesCompare = ({
   const metrics: CompareMetric[] = [
     {
       key: 'total',
-      label: 'Razem czynności',
-      hint: 'suma raportów pracowników rejonu',
+      label: zajeciaOnly ? 'Razem zajęcia' : 'Razem czynności',
+      hint: zajeciaOnly
+        ? 'suma nazw z „zajęcie” w rejonie'
+        : 'suma raportów pracowników rejonu',
       r1: r1.total,
       r2: r2.total,
       format: formatInteger,
     },
     {
       key: 'cash',
-      label: 'Koszyk kasowy',
-      hint: 'liczba czynności z wpływem na prowizyjne',
+      label: zajeciaOnly ? 'Kasowe wśród zajęć' : 'Koszyk kasowy',
+      hint: zajeciaOnly
+        ? 'zajęcia z wpływem na prowizyjne'
+        : 'liczba czynności z wpływem na prowizyjne',
       r1: r1.cash,
       r2: r2.cash,
       format: formatInteger,
     },
     {
       key: 'cashShare',
-      label: 'Udział koszyka kasowego',
+      label: zajeciaOnly ? 'Udział kasowych wśród zajęć' : 'Udział koszyka kasowego',
       hint: 'kasowe / razem',
       r1: r1.cashShare,
       r2: r2.cashShare,
       format: (v) => formatPercent(v, 1),
     },
-    {
-      key: 'zajecia',
-      label: 'Tylko zajęcia',
-      hint: 'nazwa zawiera „zajęcie”',
-      r1: r1.zajecia,
-      r2: r2.zajecia,
-      format: formatInteger,
-    },
-    {
-      key: 'zajeciaShare',
-      label: 'Udział zajęć',
-      hint: 'zajęcia / razem',
-      r1: r1.zajeciaShare,
-      r2: r2.zajeciaShare,
-      format: (v) => formatPercent(v, 1),
-    },
+    ...(zajeciaOnly
+      ? []
+      : ([
+          {
+            key: 'zajecia',
+            label: 'Tylko zajęcia',
+            hint: 'nazwa zawiera „zajęcie”',
+            r1: r1.zajecia,
+            r2: r2.zajecia,
+            format: formatInteger,
+          },
+          {
+            key: 'zajeciaShare',
+            label: 'Udział zajęć',
+            hint: 'zajęcia / razem',
+            r1: r1.zajeciaShare,
+            r2: r2.zajeciaShare,
+            format: (v: number) => formatPercent(v, 1),
+          },
+        ] as CompareMetric[])),
     {
       key: 'perPerson',
-      label: 'Czynności / osobę',
+      label: zajeciaOnly ? 'Zajęcia / osobę' : 'Czynności / osobę',
       hint: 'średnia w rejonie',
       r1: r1.totalPerPerson,
       r2: r2.totalPerPerson,
@@ -222,28 +249,34 @@ export const RegionActivitiesCompare = ({
     {
       key: 'cashPerPerson',
       label: 'Kasowe / osobę',
-      hint: 'koszyk kasowy ÷ osoby',
+      hint: zajeciaOnly ? 'kasowe wśród zajęć ÷ osoby' : 'koszyk kasowy ÷ osoby',
       r1: r1.cashPerPerson,
       r2: r2.cashPerPerson,
       format: (v) => formatInteger(Math.round(v)),
     },
-    {
-      key: 'zajeciaPerPerson',
-      label: 'Zajęcia / osobę',
-      hint: 'zajęcia ÷ osoby',
-      r1: r1.zajeciaPerPerson,
-      r2: r2.zajeciaPerPerson,
-      format: (v) => formatInteger(Math.round(v)),
-    },
+    ...(zajeciaOnly
+      ? []
+      : ([
+          {
+            key: 'zajeciaPerPerson',
+            label: 'Zajęcia / osobę',
+            hint: 'zajęcia ÷ osoby',
+            r1: r1.zajeciaPerPerson,
+            r2: r2.zajeciaPerPerson,
+            format: (v: number) => formatInteger(Math.round(v)),
+          },
+        ] as CompareMetric[])),
   ];
 
   const peopleByRegion = (key: 'R1' | 'R2' | 'OUT') =>
-    reports.filter((emp) => regionKey(emp.region) === key);
+    viewReports.filter((emp) => regionKey(emp.region) === key);
+
+  const effectiveTopMode: TopMode = zajeciaOnly ? 'zajecia' : topMode;
 
   const topOpts =
-    topMode === 'zajecia'
+    effectiveTopMode === 'zajecia'
       ? { zajeciaOnly: true as const, limit: 8 }
-      : topMode === 'cash'
+      : effectiveTopMode === 'cash'
         ? { cashOnly: true as const, limit: 8 }
         : { limit: 8 };
 
@@ -269,27 +302,53 @@ export const RegionActivitiesCompare = ({
               <h2 className="text-lg font-semibold text-ink">Rejon I vs Rejon II</h2>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                 Agregaty czynności {EMPLOYEE_PERIOD.from}–{EMPLOYEE_PERIOD.to} · bez kwot zł
+                {zajeciaOnly ? ' · filtr tylko zajęcia' : ''}
               </p>
             </div>
-            <Segmented
-              ariaLabel="Widoczność poza rejonami"
-              size="sm"
-              className="w-auto min-w-[11rem]"
-              options={[
-                { value: 'hide', label: 'bez poza', hint: 'Tylko Rejon I i Rejon II' },
-                {
-                  value: 'show',
-                  label: 'z poza',
-                  hint: 'Pokaż też Poza rejonami (FUGK, EXFX, EWTZ)',
-                },
-              ]}
-              value={outMode}
-              onChange={setOutMode}
-            />
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-[14rem]">
+              <Segmented
+                ariaLabel="Widoczność poza rejonami"
+                size="sm"
+                className="w-full sm:w-auto sm:min-w-[11rem]"
+                options={[
+                  { value: 'hide', label: 'bez poza', hint: 'Tylko Rejon I i Rejon II' },
+                  {
+                    value: 'show',
+                    label: 'z poza',
+                    hint: 'Pokaż też Poza rejonami (FUGK, EXFX, EWTZ)',
+                  },
+                ]}
+                value={outMode}
+                onChange={setOutMode}
+              />
+              <Segmented
+                ariaLabel="Zakres agregatów — pełny lub tylko zajęcia"
+                size="sm"
+                className="w-full sm:w-auto sm:min-w-[14rem]"
+                options={[
+                  {
+                    value: 'all',
+                    label: 'pełny zakres',
+                    hint: 'Wszystkie typy czynności (w tym ustalenia majątku)',
+                  },
+                  {
+                    value: 'zajecia',
+                    label: 'tylko zajęcia',
+                    hint: 'Nazwa zawiera „zajęcie” — bez ustaleń i wpłat',
+                  },
+                ]}
+                value={scopeMode}
+                onChange={(next) => {
+                  setScopeMode(next);
+                  if (next === 'zajecia') setTopMode('zajecia');
+                }}
+              />
+            </div>
           </div>
           <p className="text-[11px] leading-relaxed text-ink-faint">
-            Kasowe = zajęcia + pobranie + wpłata zobowiązanego + wpłata po wyegzekwowaniu (bez wpłat
-            wierzycielowi). „Tylko zajęcia” = nazwa z „zajęcie”.
+            {zajeciaOnly
+              ? 'Filtr widoku: nazwa z „zajęcie”. Ustalenia majątku zostają w danych (wyszukiwanie majątku) — nie wchodzą do tych agregatów.'
+              : 'Kasowe = zajęcia + pobranie + wpłata zobowiązanego + wpłata po wyegzekwowaniu (bez wpłat wierzycielowi). „Tylko zajęcia” = nazwa z „zajęcie”.'}
             {totalGap !== null
               ? ` Przewaga sumy: ${REGION_SHORT[totalLeader]} o ${formatSignedPercent(totalGap).replace('+', '')}.`
               : ''}
@@ -306,13 +365,23 @@ export const RegionActivitiesCompare = ({
           }}
         />
         <div className="relative grid gap-0 md:grid-cols-[1fr_auto_1fr]">
-          <RegionHero rollup={r1} totalLeader={totalLeader} cashLeader={cashLeader} />
+          <RegionHero
+            rollup={r1}
+            totalLeader={totalLeader}
+            cashLeader={cashLeader}
+            zajeciaOnly={zajeciaOnly}
+          />
           <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
             <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface/95 text-[11px] font-bold uppercase tracking-wider text-ink-muted shadow-card backdrop-blur">
               vs
             </div>
           </div>
-          <RegionHero rollup={r2} totalLeader={totalLeader} cashLeader={cashLeader} />
+          <RegionHero
+            rollup={r2}
+            totalLeader={totalLeader}
+            cashLeader={cashLeader}
+            zajeciaOnly={zajeciaOnly}
+          />
         </div>
       </div>
 
@@ -328,8 +397,9 @@ export const RegionActivitiesCompare = ({
               <div>
                 <p className="text-2xl font-semibold tabular text-ink">{formatInteger(out.total)}</p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  kasowe {formatInteger(out.cash)} ({formatPercent(out.cashShare, 1)}) · zajęcia{' '}
-                  {formatInteger(out.zajecia)} ({formatPercent(out.zajeciaShare, 1)})
+                  {zajeciaOnly
+                    ? `kasowe wśród zajęć ${formatInteger(out.cash)} (${formatPercent(out.cashShare, 1)})`
+                    : `kasowe ${formatInteger(out.cash)} (${formatPercent(out.cashShare, 1)}) · zajęcia ${formatInteger(out.zajecia)} (${formatPercent(out.zajeciaShare, 1)})`}
                 </p>
               </div>
               <Badge tone="neutral">poza</Badge>
@@ -418,26 +488,28 @@ export const RegionActivitiesCompare = ({
         <CardHeader
           title="Top typy czynności"
           subtitle={
-            topMode === 'zajecia'
+            effectiveTopMode === 'zajecia'
               ? 'Nazwy z „zajęcie” · top 8 w każdym rejonie'
-              : topMode === 'cash'
+              : effectiveTopMode === 'cash'
                 ? 'Koszyk kasowy · top 8 w każdym rejonie'
                 : 'Wszystkie typy · top 8 w każdym rejonie'
           }
           icon={<ClipboardList size={16} />}
           actions={
-            <Segmented
-              ariaLabel="Zakres top typów"
-              size="sm"
-              className="w-auto min-w-[14rem]"
-              options={[
-                { value: 'all', label: 'Wszystkie' },
-                { value: 'cash', label: 'Kasowe' },
-                { value: 'zajecia', label: 'Zajęcia' },
-              ]}
-              value={topMode}
-              onChange={setTopMode}
-            />
+            zajeciaOnly ? undefined : (
+              <Segmented
+                ariaLabel="Zakres top typów"
+                size="sm"
+                className="w-auto min-w-[14rem]"
+                options={[
+                  { value: 'all', label: 'Wszystkie' },
+                  { value: 'cash', label: 'Kasowe' },
+                  { value: 'zajecia', label: 'Zajęcia' },
+                ]}
+                value={topMode}
+                onChange={setTopMode}
+              />
+            )
           }
         />
         <div className="grid gap-0 divide-y divide-line md:grid-cols-2 md:divide-x md:divide-y-0">
@@ -445,9 +517,9 @@ export const RegionActivitiesCompare = ({
             .filter((g) => g.key === 'R1' || g.key === 'R2')
             .map((group) => {
               const denom =
-                topMode === 'zajecia'
-                  ? (group.key === 'R1' ? r1 : r2).zajecia
-                  : topMode === 'cash'
+                effectiveTopMode === 'zajecia'
+                  ? (group.key === 'R1' ? r1 : r2).total
+                  : effectiveTopMode === 'cash'
                     ? (group.key === 'R1' ? r1 : r2).cash
                     : (group.key === 'R1' ? r1 : r2).total;
               const color = REGION_COLORS[group.key];
@@ -484,7 +556,7 @@ export const RegionActivitiesCompare = ({
                           <div className="mt-2">
                             <ShareBar share={share} color={color} />
                           </div>
-                          {topMode === 'all' ? (
+                          {effectiveTopMode === 'all' ? (
                             <div className="mt-1.5">
                               <Badge
                                 tone={
@@ -523,9 +595,9 @@ export const RegionActivitiesCompare = ({
           <ul className="divide-y divide-line/70 px-2 pb-3 sm:px-3">
             {(topGroups.find((g) => g.key === 'OUT')?.rows ?? []).map((row, index) => {
               const denom =
-                topMode === 'zajecia'
-                  ? out.zajecia
-                  : topMode === 'cash'
+                effectiveTopMode === 'zajecia'
+                  ? out.total
+                  : effectiveTopMode === 'cash'
                     ? out.cash
                     : out.total;
               const share = denom > 0 ? (row.count / denom) * 100 : 0;

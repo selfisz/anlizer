@@ -15,6 +15,10 @@ interface SegmentedProps<T extends string> {
   className?: string;
 }
 
+/**
+ * Equal-width segments when space allows; horizontal scroll (no clip) when labels
+ * overflow — e.g. five Czynności modes on a narrow phone.
+ */
 export const Segmented = <T extends string>({
   options,
   value,
@@ -27,7 +31,8 @@ export const Segmented = <T extends string>({
     role="radiogroup"
     aria-label={ariaLabel}
     className={clsx(
-      'inline-flex w-full items-center gap-1 rounded-xl border border-line bg-surface-muted p-1',
+      'inline-flex w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain rounded-xl border border-line bg-surface-muted p-1',
+      '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
       className,
     )}
   >
@@ -42,7 +47,7 @@ export const Segmented = <T extends string>({
           title={option.hint}
           onClick={() => onChange(option.value)}
           className={clsx(
-            'no-tap-highlight flex-1 whitespace-nowrap rounded-lg font-medium transition-all duration-200',
+            'no-tap-highlight shrink-0 grow whitespace-nowrap rounded-lg font-medium transition-all duration-200',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
             active
               ? 'bg-surface text-ink shadow-sm ring-1 ring-line dark:bg-surface-raised'

@@ -436,11 +436,11 @@ export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
             ariaLabel="Tryb widoku"
             size="sm"
             options={[
-              { value: 'regions', label: 'Rejony' },
-              { value: 'quality', label: 'Jakość 4×' },
-              { value: 'list', label: 'Lista osób' },
-              { value: 'ranking', label: 'Ranking' },
-              { value: 'mix', label: 'Mix czynności' },
+              { value: 'regions', label: 'Rejony', hint: 'Agregaty Rejon I vs Rejon II' },
+              { value: 'quality', label: 'Jakość 4×', hint: 'Scorecard jakości egzekucji' },
+              { value: 'list', label: 'Lista', hint: 'Lista osób' },
+              { value: 'ranking', label: 'Ranking', hint: 'Ranking wg rodzaju czynności' },
+              { value: 'mix', label: 'Mix', hint: 'Mix czynności — top typy w filtrze' },
             ]}
             value={mode}
             onChange={setMode}
