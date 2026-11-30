@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field, Select } from '@/components/ui/Field';
 import { Segmented } from '@/components/ui/Segmented';
+import { CommissionPerActivityStrip } from '@/components/CommissionPerActivityStrip';
 import { PersonalQualityTable } from '@/components/PersonalQualityTable';
 import { RegionActivitiesCompare } from '@/components/RegionActivitiesCompare';
 import {
@@ -28,8 +29,9 @@ import {
   type EmployeeActivityReport,
   type EmployeeRegion,
 } from '@/data/employees';
-import { REGION_COLORS } from '@/data/seed';
+import { REGION_COLORS, SEED_YEAR } from '@/data/seed';
 import { formatInteger, formatPercent } from '@/lib/format';
+import type { AggregateMetrics, RegionId } from '@/types';
 
 type RegionFilter = 'ALL' | 'R1' | 'R2' | 'OUT';
 type ImpactFilter = 'ALL' | 'CASH' | 'OTHER';
@@ -301,9 +303,20 @@ const EmployeeDetail = ({
 
 interface ActivitiesViewProps {
   reports: EmployeeActivityReport[];
+  /** Agregaty finansowe RI/RII — belka średniej prowizyjnej na Rejonach. */
+  byRegion?: Record<RegionId, AggregateMetrics>;
+  monthFrom?: number;
+  monthTo?: number;
+  year?: number;
 }
 
-export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
+export const ActivitiesView = ({
+  reports,
+  byRegion,
+  monthFrom = 1,
+  monthTo = 11,
+  year = SEED_YEAR,
+}: ActivitiesViewProps) => {
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('ALL');
   const [impactFilter, setImpactFilter] = useState<ImpactFilter>('ALL');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('ALL');
@@ -797,7 +810,21 @@ export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
         </Card>
       ) : null}
 
-      {mode === 'regions' ? <RegionActivitiesCompare reports={reports} /> : null}
+      {mode === 'regions' ? (
+        <>
+          {byRegion ? (
+            <CommissionPerActivityStrip
+              r1={byRegion.R1}
+              r2={byRegion.R2}
+              monthFrom={monthFrom}
+              monthTo={monthTo}
+              year={year}
+              activityReports={reports}
+            />
+          ) : null}
+          <RegionActivitiesCompare reports={reports} />
+        </>
+      ) : null}
       {mode === 'quality' ? <PersonalQualityTable reports={reports} /> : null}
     </div>
   );

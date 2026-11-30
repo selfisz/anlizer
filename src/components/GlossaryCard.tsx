@@ -19,6 +19,10 @@ const TERMS: Array<{ term: string; def: string }> = [
     def: 'Czynności z „zajęcie” w nazwie. To nie to samo co koszyk kasowy (np. zajęcie nieruchomości EXFX jest zajęciem, nie kasowym).',
   },
   {
+    term: 'Średnia prowizyjna na czynność',
+    def: 'Prowizyjne rejonu ÷ wszystkie czynności (albo ÷ tylko zajęcia). Most warstwowy zł↔sztuki — nie wycena jednej czynności. Ustalenia majątku i wpłaty wierzycielowi rozcieńczają średnią na czynność.',
+  },
+  {
     term: 'EXFX',
     def: 'Nieruchomości poza składem rejonu; kwoty siedzą w seriach RI/RII. Ocena składu = widok bez EXFX.',
   },
@@ -32,7 +36,7 @@ export const GlossaryCard = () => (
   <Card>
     <CardHeader
       title="Słowniczek"
-      subtitle="Sześć definicji z audytu — mniej kosztu onboardingu niż kolejny wykres."
+      subtitle="Definicje z audytu — mniej kosztu onboardingu niż kolejny wykres."
       icon={<BookOpen size={16} />}
     />
     <dl className="divide-y divide-line px-4 pb-5 sm:px-5">

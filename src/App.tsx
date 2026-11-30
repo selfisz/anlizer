@@ -192,7 +192,15 @@ export const App = () => {
                   onResetRefunds={refundsStore.resetToSeed}
                 />
               ) : null}
-              {view === 'czynnosci' ? <ActivitiesView reports={activities.reports} /> : null}
+              {view === 'czynnosci' ? (
+                <ActivitiesView
+                  reports={activities.reports}
+                  byRegion={analysis.byRegion}
+                  monthFrom={filter.monthFrom}
+                  monthTo={filter.monthTo}
+                  year={filter.year}
+                />
+              ) : null}
               {view === 'ustawienia' ? (
                 <SettingsView
                   thresholds={dataset.thresholds}
