@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field, Select } from '@/components/ui/Field';
 import { Segmented } from '@/components/ui/Segmented';
+import { PersonalQualityTable } from '@/components/PersonalQualityTable';
 import { RegionActivitiesCompare } from '@/components/RegionActivitiesCompare';
 import {
   DEFAULT_LEADERBOARD_ACTIVITY,
@@ -34,7 +35,7 @@ type RegionFilter = 'ALL' | 'R1' | 'R2' | 'OUT';
 type ImpactFilter = 'ALL' | 'CASH' | 'OTHER';
 /** Osobny od koszyka kasowego — tylko nazwy zawierające „zajęcie”. */
 type ScopeFilter = 'ALL' | 'ZAJECIA';
-type ViewMode = 'list' | 'ranking' | 'mix' | 'regions';
+type ViewMode = 'list' | 'ranking' | 'mix' | 'regions' | 'quality';
 type RankMode = 'total' | 'cashShare' | 'zajecia';
 
 const REGION_FILTERS: Array<{ value: RegionFilter; label: string }> = [
@@ -421,7 +422,7 @@ export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
                   : ' · brak dat miesięcznych w seedzie — dodaj w Dane → Czynności'}
               </p>
             </div>
-            {mode !== 'regions' ? (
+            {mode !== 'regions' && mode !== 'quality' ? (
               <div className="flex items-center gap-2 text-ink-muted">
                 <Users size={16} />
                 <span className="text-sm tabular">
@@ -436,6 +437,7 @@ export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
             size="sm"
             options={[
               { value: 'regions', label: 'Rejony' },
+              { value: 'quality', label: 'Jakość 4×' },
               { value: 'list', label: 'Lista osób' },
               { value: 'ranking', label: 'Ranking' },
               { value: 'mix', label: 'Mix czynności' },
@@ -444,7 +446,7 @@ export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
             onChange={setMode}
           />
 
-          {mode !== 'regions' ? (
+          {mode !== 'regions' && mode !== 'quality' ? (
             <>
               <div className="grid gap-3 sm:grid-cols-3">
                 {(
@@ -796,6 +798,7 @@ export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
       ) : null}
 
       {mode === 'regions' ? <RegionActivitiesCompare reports={reports} /> : null}
+      {mode === 'quality' ? <PersonalQualityTable reports={reports} /> : null}
     </div>
   );
 };

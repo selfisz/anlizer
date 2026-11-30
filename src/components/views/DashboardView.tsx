@@ -4,13 +4,17 @@ import { ActivityValueStub } from '@/components/ActivityValueStub';
 import { AlertsPanel } from '@/components/AlertsPanel';
 import { BoardPackExport } from '@/components/BoardPackExport';
 import { CashImpactStrip } from '@/components/CashImpactStrip';
+import { CompositionDiffTable } from '@/components/CompositionDiffTable';
 import { ExfxContributionStrip } from '@/components/ExfxContributionStrip';
 import { ExfxSideBySideStrip } from '@/components/ExfxSideBySideStrip';
 import { InsightsPanel } from '@/components/InsightsPanel';
 import { KpiPerspectivesStrip } from '@/components/KpiPerspectivesStrip';
 import { MonthDuelStrip } from '@/components/MonthDuelStrip';
+import { OperationalLoadStrip } from '@/components/OperationalLoadStrip';
 import { RegionAveragesStrip } from '@/components/RegionAveragesStrip';
 import { RegionDuelBoard } from '@/components/RegionDuelBoard';
+import { RefundsQ3Panel } from '@/components/RefundsQ3Panel';
+import { WeekDecisionMode } from '@/components/WeekDecisionMode';
 import { YearCoverageStrip } from '@/components/YearCoverageStrip';
 import { ZdpSplitStrip } from '@/components/ZdpSplitStrip';
 import { AnomalyHeatmap } from '@/components/charts/AnomalyHeatmap';
@@ -26,7 +30,8 @@ import { YtdChart } from '@/components/charts/YtdChart';
 import type { EmployeeActivityReport } from '@/data/employees';
 import { buildInsightReport } from '@/lib/insights';
 import type { Analysis } from '@/lib/analysis';
-import type { AlertItem, MetricKey, MonthEntry, ThresholdConfig } from '@/types';
+import { detectLayerMismatch, layerMismatchToAlert } from '@/lib/layerMismatch';
+import type { AlertItem, MetricKey, MonthEntry, RefundRecord, ThresholdConfig } from '@/types';
 
 interface DashboardViewProps {
   analysis: Analysis;
@@ -41,6 +46,7 @@ interface DashboardViewProps {
   /** Serie źródłowe (z EXFX) — do porównania side-by-side. */
   sourceEntries: MonthEntry[];
   activityReports: EmployeeActivityReport[];
+  refunds: RefundRecord[];
   onOpenAlertInTable?: (alert: AlertItem) => void;
 }
 
@@ -56,6 +62,7 @@ export const DashboardView = ({
   periodLabel,
   sourceEntries,
   activityReports,
+  refunds,
   onOpenAlertInTable,
 }: DashboardViewProps) => {
   const { monthly, byRegion, consistency } = analysis;
@@ -63,6 +70,17 @@ export const DashboardView = ({
   const [perMonth, setPerMonth] = useState(false);
   const quarterPoints = buildQuarterPoints(analysis.quarters);
   const insights = useMemo(() => buildInsightReport(analysis), [analysis]);
+
+  const mergedAlerts = useMemo(() => {
+    const layer = showRegionSplit
+      ? detectLayerMismatch(byRegion.R1, byRegion.R2, activityReports)
+      : null;
+    const extra = layer ? [layerMismatchToAlert(layer)] : [];
+    const severityRank = { alert: 0, warn: 1 } as const;
+    return [...extra, ...analysis.alerts].sort(
+      (a, b) => severityRank[a.severity] - severityRank[b.severity],
+    );
+  }, [analysis.alerts, activityReports, byRegion.R1, byRegion.R2, showRegionSplit]);
 
   return (
     <div className="space-y-5">
@@ -85,6 +103,14 @@ export const DashboardView = ({
           · RAZEM i RAZEM WSZYSTKO zgadzają się w każdym miesiącu.
         </p>
       </div>
+
+      {!analysis.isEmpty ? (
+        <WeekDecisionMode
+          analysis={analysis}
+          activityReports={activityReports}
+          thresholds={thresholds}
+        />
+      ) : null}
 
       {!analysis.isEmpty ? <InsightsPanel report={insights} /> : null}
 
@@ -125,6 +151,12 @@ export const DashboardView = ({
             monthFrom={monthFrom}
             monthTo={monthTo}
           />
+          <CompositionDiffTable
+            sourceEntries={sourceEntries}
+            year={year}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+          />
           <ZdpSplitStrip
             year={year}
             monthFrom={monthFrom}
@@ -150,6 +182,14 @@ export const DashboardView = ({
             activityReports={activityReports}
           />
           <ActivityValueStub reports={activityReports} byRegion={byRegion} />
+          <OperationalLoadStrip
+            sourceEntries={sourceEntries}
+            activityReports={activityReports}
+            year={year}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+          />
+          <RefundsQ3Panel sourceEntries={sourceEntries} refunds={refunds} year={year} />
           <MonthDuelStrip rows={analysis.rows} />
         </>
       ) : (
@@ -171,7 +211,7 @@ export const DashboardView = ({
         <MonthlyTrendChart data={analysis.pivot} metric={metric} regions={analysis.regions} />
         <div className="grid gap-5 xl:grid-cols-2">
           <RefundRateChart data={monthly} regions={analysis.regions} thresholds={thresholds} />
-          <AlertsPanel alerts={analysis.alerts} onOpenInTable={onOpenAlertInTable} />
+          <AlertsPanel alerts={mergedAlerts} onOpenInTable={onOpenAlertInTable} />
         </div>
       </section>
 
