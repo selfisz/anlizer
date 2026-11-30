@@ -477,3 +477,64 @@ export const cashBasketByName = (
   teamActivityTotals(reports)
     .filter((row) => row.cashImpact)
     .map(({ name, count, employees }) => ({ name, count, employees }));
+
+export const activityCountFor = (emp: EmployeeActivityReport, activityName: string): number =>
+  emp.activities.find((row) => row.name === activityName)?.count ?? 0;
+
+export interface ActivityLeaderboardRow extends EmployeeCashStats {
+  activityCount: number;
+  /** Udział tej czynności w sumie czynności pracownika */
+  activityShareOfPerson: number;
+  /** Udział w sumie tej czynności w podanym zbiorze */
+  activityShareOfTeam: number;
+}
+
+/**
+ * Ranking osób wg liczby wybranej czynności (domyślnie malejąco).
+ * Osoby z zerem zostają na końcu — widać kto w ogóle nie robi tej czynności.
+ */
+export const employeesByActivityDesc = (
+  activityName: string,
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): ActivityLeaderboardRow[] => {
+  const teamTotal = reports.reduce((sum, emp) => sum + activityCountFor(emp, activityName), 0);
+  return reports
+    .map((emp) => {
+      const base = withCashImpact(emp);
+      const activityCount = activityCountFor(emp, activityName);
+      return {
+        ...base,
+        activityCount,
+        activityShareOfPerson: emp.total > 0 ? (activityCount / emp.total) * 100 : 0,
+        activityShareOfTeam: teamTotal > 0 ? (activityCount / teamTotal) * 100 : 0,
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.activityCount - a.activityCount ||
+        b.cashShare - a.cashShare ||
+        a.code.localeCompare(b.code, 'pl'),
+    );
+};
+
+/** Opcje rankingu: najpierw koszyk kasowy (ważniejsze pierwsze), potem inne z danych. */
+export const leaderboardActivityOptions = (
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): Array<{ name: string; count: number; cashImpact: boolean }> => {
+  const totals = teamActivityTotals(reports);
+  const byName = new Map(totals.map((row) => [row.name, row]));
+  const cashOrdered = CASH_IMPACT_ACTIVITY_NAMES.map((name) => {
+    const row = byName.get(name);
+    return {
+      name,
+      count: row?.count ?? 0,
+      cashImpact: true as const,
+    };
+  }).filter((row) => row.count > 0);
+  const others = totals
+    .filter((row) => !row.cashImpact)
+    .map((row) => ({ name: row.name, count: row.count, cashImpact: false as const }));
+  return [...cashOrdered, ...others];
+};
+
+export const DEFAULT_LEADERBOARD_ACTIVITY = 'Zajęcie rachunku bankowego';
