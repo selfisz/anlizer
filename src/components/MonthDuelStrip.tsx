@@ -44,13 +44,14 @@ export const MonthDuelStrip = ({ rows }: MonthDuelStripProps) => {
         <h3 className="font-display text-base font-semibold text-ink">Miesiąc po miesiącu: kto wyżej</h3>
         <p className="mt-1 text-sm text-ink-muted">
           Dla każdego miesiąca widać obie kwoty, przelewy i stopę zwrotów — bez przełączania rejonu.
+          Chip „więcej wpłat” oznacza wyższe RAZEM (zł), nie liczbę przelewów.
         </p>
       </div>
 
       <div className="panel-scroll overflow-x-auto">
         <div className="flex min-w-max gap-3 p-4 sm:p-5">
           {pairs.map((pair) => {
-            const volumeWinner = winner(pair, 'total');
+            const totalWinner = winner(pair, 'total');
             const refundWinner = winner(pair, 'refundRate');
             return (
               <article
@@ -59,12 +60,13 @@ export const MonthDuelStrip = ({ rows }: MonthDuelStripProps) => {
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-ink">{pair.label}</p>
-                  {volumeWinner ? (
+                  {totalWinner ? (
                     <span
                       className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                      style={{ background: REGION_COLORS[volumeWinner] }}
+                      style={{ background: REGION_COLORS[totalWinner] }}
+                      title="Wyższe RAZEM (prowizyjne + bezprowizyjne)"
                     >
-                      wolumen {REGION_SHORT[volumeWinner]}
+                      więcej wpłat {REGION_SHORT[totalWinner]}
                     </span>
                   ) : null}
                 </div>
@@ -79,7 +81,7 @@ export const MonthDuelStrip = ({ rows }: MonthDuelStripProps) => {
                         </div>
                       );
                     }
-                    const isVol = volumeWinner === region;
+                    const isVol = totalWinner === region;
                     return (
                       <div
                         key={region}

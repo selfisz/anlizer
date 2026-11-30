@@ -89,11 +89,13 @@ const toEntries = (region: RegionId, rows: SeedRow[]): MonthEntry[] =>
     transfers,
     declaredTotal,
     declaredGrandTotal,
+    /** Listopad 2026: odcięcie przed końcem miesiąca — unikaj fałszywego MoM ZDP (szczególnie R I). */
+    ...(month === 11 ? { incomplete: true } : {}),
   }));
 
 /**
  * Dane startowe za styczeń–listopad 2026 (odczyt ze zrzutów ekranu, 44/44 sumy kontrolne poprawne).
- * Listopad jest oznaczony jako potencjalnie niepełny — patrz sekcja 8.4 raportu analitycznego.
+ * Listopad jest oznaczony jako niepełny — patrz sekcja 8.4 raportu analitycznego.
  */
 export const SEED_DATA: MonthEntry[] = [...toEntries('R1', REJON_I), ...toEntries('R2', REJON_II)];
 

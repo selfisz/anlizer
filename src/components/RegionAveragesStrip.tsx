@@ -86,14 +86,16 @@ export const RegionAveragesStrip = ({ r1, r2 }: RegionAveragesStripProps) => {
                       {formatPercent(row.refundRate)}
                     </dd>
                   </div>
-                  <div className="col-span-2">
-                    <dt className="text-ink-faint">
-                      ≈ prowizyjne / czynność kasową ({REGION_SHORT[region]})
+                  <div className="col-span-2 border-t border-line/60 pt-2.5">
+                    <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">
+                      Most warstw (nie KPI) · {REGION_SHORT[region]}
                     </dt>
-                    <dd className="mt-0.5 text-sm font-semibold tabular text-ink">
-                      {formatCurrency(row.commissionPerCashActivity, 0)}
-                      <span className="ml-1.5 text-[11px] font-normal text-ink-muted">
-                        przy {formatInteger(row.cashTotal)} kasowych
+                    <dd className="mt-0.5 text-[11px] leading-snug text-ink-muted">
+                      ≈ {formatCurrency(row.commissionPerCashActivity, 0)} prowizyjne / kasową
+                      <span className="text-ink-faint">
+                        {' '}
+                        · {formatInteger(row.cashTotal)} kasowych · most zł↔sztuki, nie wycena
+                        czynności
                       </span>
                     </dd>
                   </div>
@@ -105,9 +107,9 @@ export const RegionAveragesStrip = ({ r1, r2 }: RegionAveragesStripProps) => {
 
         <p className="text-xs leading-relaxed text-ink-muted">
           Koszyk kasowy: zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego (oraz po
-          wyegzekwowaniu). Wpłata do wierzyciela nie daje kasy — poza koszykiem. Prowizyjne na
-          czynność kasową to przybliżenie z dwóch warstw (zł / sztuki), nie wycena jednej
-          czynności.
+          wyegzekwowaniu). Wpłata do wierzyciela nie daje kasy — poza koszykiem. Przybliżenie
+          „zł / kasową” to wskaźnik mostowy między seriami zł a liczbą czynności — nie KPI do
+          rankingu.
         </p>
       </div>
     </Card>

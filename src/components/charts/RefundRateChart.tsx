@@ -31,7 +31,7 @@ export const RefundRateChart = ({ data, regions, thresholds }: RefundRateChartPr
           ? `Słupki to kwota zwrotów, linia — stopa zwrotów. Pasma odpowiadają progom alertowym dla ${REGION_LABELS[singleRegion].toLowerCase()}.`
           : 'Słupki to łączna kwota zwrotów, linie — stopa zwrotów w każdym rejonie. Pasma pokazują progi Rejonu I.'
       }
-      insight={`Próg ostrzegawczy ${formatNumber(config.refundRateWarn, 0)} %, alarmowy ${formatNumber(config.refundRateAlert, 0)} % — progi można zmienić w zakładce „Dane”.`}
+      insight={`Próg ostrzegawczy ${formatNumber(config.refundRateWarn, 0)} %, alarmowy ${formatNumber(config.refundRateAlert, 0)} % — progi można zmienić w zakładce „Ustawienia”.`}
       height={310}
     >
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
