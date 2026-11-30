@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown } from 'lucide-react';
 import { AlertsPanel } from '@/components/AlertsPanel';
 import { CashImpactStrip } from '@/components/CashImpactStrip';
+import { ExfxContributionStrip } from '@/components/ExfxContributionStrip';
 import { InsightsPanel } from '@/components/InsightsPanel';
 import { MonthDuelStrip } from '@/components/MonthDuelStrip';
+import { RegionAveragesStrip } from '@/components/RegionAveragesStrip';
 import { RegionDuelBoard } from '@/components/RegionDuelBoard';
 import { AnomalyHeatmap } from '@/components/charts/AnomalyHeatmap';
 import { MonthlyTrendChart } from '@/components/charts/MonthlyTrendChart';
@@ -24,9 +26,22 @@ interface DashboardViewProps {
   metric: MetricKey;
   thresholds: ThresholdConfig;
   showRegionSplit: boolean;
+  includeExfx: boolean;
+  year: number;
+  monthFrom: number;
+  monthTo: number;
 }
 
-export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }: DashboardViewProps) => {
+export const DashboardView = ({
+  analysis,
+  metric,
+  thresholds,
+  showRegionSplit,
+  includeExfx,
+  year,
+  monthFrom,
+  monthTo,
+}: DashboardViewProps) => {
   const { monthly, byRegion, consistency } = analysis;
   const [moreOpen, setMoreOpen] = useState(false);
   const [perMonth, setPerMonth] = useState(false);
@@ -60,6 +75,13 @@ export const DashboardView = ({ analysis, metric, thresholds, showRegionSplit }:
       {showRegionSplit ? (
         <>
           <RegionDuelBoard r1={byRegion.R1} r2={byRegion.R2} />
+          <ExfxContributionStrip
+            year={year}
+            monthFrom={monthFrom}
+            monthTo={monthTo}
+            subtracted={!includeExfx}
+          />
+          <RegionAveragesStrip r1={byRegion.R1} r2={byRegion.R2} />
           <CashImpactStrip r1={byRegion.R1} r2={byRegion.R2} />
           <MonthDuelStrip rows={analysis.rows} />
         </>

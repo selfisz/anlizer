@@ -16,11 +16,13 @@ import {
   employeesByCashShareDesc,
   employeesByTotalDesc,
   isCashImpactActivity,
+  isZajecieActivity,
   leaderboardActivityOptions,
   regionCashSummaries,
   regionKey,
   teamActivityTotals,
   withCashImpact,
+  zajecieCount,
   type EmployeeActivityReport,
   type EmployeeRegion,
 } from '@/data/employees';
@@ -29,8 +31,10 @@ import { formatInteger, formatPercent } from '@/lib/format';
 
 type RegionFilter = 'ALL' | 'R1' | 'R2' | 'OUT';
 type ImpactFilter = 'ALL' | 'CASH' | 'OTHER';
+/** Osobny od koszyka kasowego — tylko nazwy zawierające „zajęcie”. */
+type ScopeFilter = 'ALL' | 'ZAJECIA';
 type ViewMode = 'list' | 'ranking' | 'mix' | 'regions';
-type RankMode = 'total' | 'cashShare';
+type RankMode = 'total' | 'cashShare' | 'zajecia';
 
 const REGION_FILTERS: Array<{ value: RegionFilter; label: string }> = [
   { value: 'ALL', label: 'Wszyscy' },
@@ -44,6 +48,26 @@ const IMPACT_FILTERS: Array<{ value: ImpactFilter; label: string }> = [
   { value: 'CASH', label: 'Kasowe' },
   { value: 'OTHER', label: 'Pozostałe' },
 ];
+
+const SCOPE_FILTERS: Array<{ value: ScopeFilter; label: string; hint?: string }> = [
+  { value: 'ALL', label: 'Pełny zakres' },
+  {
+    value: 'ZAJECIA',
+    label: 'Tylko zajęcia',
+    hint: 'Nazwa zawiera „zajęcie” — bez wpłat i pobrania',
+  },
+];
+
+const matchesActivityFilters = (
+  name: string,
+  impactFilter: ImpactFilter,
+  scopeFilter: ScopeFilter,
+): boolean => {
+  if (scopeFilter === 'ZAJECIA' && !isZajecieActivity(name)) return false;
+  if (impactFilter === 'CASH' && !isCashImpactActivity(name)) return false;
+  if (impactFilter === 'OTHER' && isCashImpactActivity(name)) return false;
+  return true;
+};
 
 const CASH_COLOR = '#0f766e';
 const OTHER_COLOR = '#94a3b8';
@@ -107,19 +131,21 @@ const ShareBar = ({ share, color }: { share: number; color: string }) => (
 const EmployeeDetail = ({
   employee,
   impactFilter,
+  scopeFilter,
   onBack,
 }: {
   employee: EmployeeActivityReport;
   impactFilter: ImpactFilter;
+  scopeFilter: ScopeFilter;
   onBack: () => void;
 }) => {
   const mix = useMemo(() => activityMix(employee), [employee]);
   const breakdown = useMemo(() => cashImpactBreakdown(employee), [employee]);
-  const filteredMix = useMemo(() => {
-    if (impactFilter === 'CASH') return mix.filter((row) => row.cashImpact);
-    if (impactFilter === 'OTHER') return mix.filter((row) => !row.cashImpact);
-    return mix;
-  }, [mix, impactFilter]);
+  const zajecia = useMemo(() => zajecieCount(employee), [employee]);
+  const filteredMix = useMemo(
+    () => mix.filter((row) => matchesActivityFilters(row.name, impactFilter, scopeFilter)),
+    [mix, impactFilter, scopeFilter],
+  );
 
   return (
     <div className="space-y-4 animate-fade-up">
@@ -147,6 +173,11 @@ const EmployeeDetail = ({
                 <Badge tone="positive" title="Udział koszyka kasowego w sumie czynności">
                   kasowe {formatPercent(breakdown.cashShare, 1)}
                 </Badge>
+                {scopeFilter === 'ZAJECIA' ? (
+                  <Badge tone="amber" title="Czynności z „zajęcie” w nazwie">
+                    zajęcia {formatInteger(zajecia)}
+                  </Badge>
+                ) : null}
               </div>
             </div>
             <div className="text-right">
@@ -167,22 +198,33 @@ const EmployeeDetail = ({
               <p className="text-[11px] tabular text-ink-muted">{formatPercent(breakdown.cashShare, 1)}</p>
             </div>
             <div className="rounded-xl border border-line/80 bg-surface-muted/60 px-3 py-2.5">
-              <p className="text-xs text-ink-muted">Pozostałe czynności</p>
-              <p className="mt-1 text-lg font-semibold tabular text-ink">{formatInteger(breakdown.other)}</p>
-              <p className="text-[11px] tabular text-ink-muted">{formatPercent(breakdown.otherShare, 1)}</p>
+              <p className="text-xs text-ink-muted">
+                {scopeFilter === 'ZAJECIA' ? 'Zajęcia (nazwa)' : 'Pozostałe czynności'}
+              </p>
+              <p className="mt-1 text-lg font-semibold tabular text-ink">
+                {formatInteger(scopeFilter === 'ZAJECIA' ? zajecia : breakdown.other)}
+              </p>
+              <p className="text-[11px] tabular text-ink-muted">
+                {scopeFilter === 'ZAJECIA'
+                  ? `${formatPercent(employee.total > 0 ? (zajecia / employee.total) * 100 : 0, 1)} sumy`
+                  : formatPercent(breakdown.otherShare, 1)}
+              </p>
             </div>
           </div>
           <DualShareBar cashShare={breakdown.cashShare} />
           <p className="text-[11px] leading-relaxed text-ink-faint">
             Kasowe = zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego i wpłata po wyegzekwowaniu.
             Wpłaty wierzycielowi (po/przed wszczęciem) nie są kasowe.
+            {scopeFilter === 'ZAJECIA'
+              ? ' Filtr „tylko zajęcia” liczy wyłącznie nazwy z „zajęcie” — bez wpłat i pobrania.'
+              : ''}
           </p>
         </div>
       </Card>
 
       <Card>
         <CardHeader
-          title="Struktura czynności"
+          title={scopeFilter === 'ZAJECIA' ? 'Struktura zajęć' : 'Struktura czynności'}
           subtitle={`${filteredMix.length} rodzajów · udział w sumie pracownika`}
           icon={<ClipboardList size={16} />}
         />
@@ -220,6 +262,7 @@ const EmployeeDetail = ({
 export const ActivitiesView = () => {
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('ALL');
   const [impactFilter, setImpactFilter] = useState<ImpactFilter>('ALL');
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('ALL');
   const [mode, setMode] = useState<ViewMode>('list');
   const [rankMode, setRankMode] = useState<RankMode>('cashShare');
   const [activityName, setActivityName] = useState(DEFAULT_LEADERBOARD_ACTIVITY);
@@ -231,11 +274,11 @@ export const ActivitiesView = () => {
   );
 
   const activityOptions = useMemo(() => {
-    const options = leaderboardActivityOptions(regionPool);
-    if (impactFilter === 'CASH') return options.filter((o) => o.cashImpact);
-    if (impactFilter === 'OTHER') return options.filter((o) => !o.cashImpact);
+    const options = leaderboardActivityOptions(regionPool).filter((o) =>
+      matchesActivityFilters(o.name, impactFilter, scopeFilter),
+    );
     return options;
-  }, [regionPool, impactFilter]);
+  }, [regionPool, impactFilter, scopeFilter]);
 
   const resolvedActivity = useMemo(() => {
     if (activityOptions.some((o) => o.name === activityName)) return activityName;
@@ -243,9 +286,18 @@ export const ActivitiesView = () => {
   }, [activityOptions, activityName]);
 
   const ranked = useMemo(() => {
+    if (rankMode === 'zajecia' || (scopeFilter === 'ZAJECIA' && rankMode === 'total')) {
+      return employeesByTotalDesc()
+        .map(withCashImpact)
+        .map((emp) => ({ ...emp, zajecia: zajecieCount(emp) }))
+        .sort(
+          (a, b) =>
+            b.zajecia - a.zajecia || b.cashShare - a.cashShare || a.code.localeCompare(b.code, 'pl'),
+        );
+    }
     if (rankMode === 'cashShare') return employeesByCashShareDesc();
     return employeesByTotalDesc().map(withCashImpact);
-  }, [rankMode]);
+  }, [rankMode, scopeFilter]);
 
   const filtered = useMemo(
     () => ranked.filter((emp) => matchesRegion(emp.region, regionFilter)),
@@ -268,6 +320,7 @@ export const ActivitiesView = () => {
   const totals = useMemo(() => {
     const sum = filtered.reduce((acc, emp) => acc + emp.total, 0);
     const cash = filtered.reduce((acc, emp) => acc + emp.cash, 0);
+    const zajecia = filtered.reduce((acc, emp) => acc + zajecieCount(emp), 0);
     const byRegion = {
       R1: filtered.filter((e) => e.region === 'R1').length,
       R2: filtered.filter((e) => e.region === 'R2').length,
@@ -278,38 +331,55 @@ export const ActivitiesView = () => {
       cash,
       other: sum - cash,
       cashShare: sum > 0 ? (cash / sum) * 100 : 0,
+      zajecia,
+      zajeciaShare: sum > 0 ? (zajecia / sum) * 100 : 0,
       count: filtered.length,
       byRegion,
     };
   }, [filtered]);
 
   const teamMix = useMemo(() => {
-    const rows = teamActivityTotals(filtered);
-    if (impactFilter === 'CASH') return rows.filter((r) => r.cashImpact).slice(0, 12);
-    if (impactFilter === 'OTHER') return rows.filter((r) => !r.cashImpact).slice(0, 12);
+    const rows = teamActivityTotals(filtered).filter((r) =>
+      matchesActivityFilters(r.name, impactFilter, scopeFilter),
+    );
     return rows.slice(0, 12);
-  }, [filtered, impactFilter]);
+  }, [filtered, impactFilter, scopeFilter]);
 
-  const teamTotal = Math.max(1, totals.sum);
+  const teamTotal = Math.max(
+    1,
+    scopeFilter === 'ZAJECIA' ? totals.zajecia : impactFilter === 'CASH' ? totals.cash : totals.sum,
+  );
   const regionSummaries = useMemo(() => regionCashSummaries(filtered), [filtered]);
   const regionCashBasket = useMemo(() => {
-    const groups: Array<{ key: 'R1' | 'R2' | 'OUT'; label: string; rows: ReturnType<typeof cashBasketByName> }> = [
+    const groups: Array<{
+      key: 'R1' | 'R2' | 'OUT';
+      label: string;
+      rows: Array<{ name: string; count: number; employees: number }>;
+    }> = [
       { key: 'R1', label: EMPLOYEE_REGION_LABELS.R1, rows: [] },
       { key: 'R2', label: EMPLOYEE_REGION_LABELS.R2, rows: [] },
       { key: 'OUT', label: EMPLOYEE_REGION_LABELS.OUT, rows: [] },
     ];
     for (const group of groups) {
       const people = filtered.filter((e) => regionKey(e.region) === group.key);
-      group.rows = cashBasketByName(people).slice(0, 6);
+      if (scopeFilter === 'ZAJECIA') {
+        group.rows = teamActivityTotals(people)
+          .filter((row) => isZajecieActivity(row.name))
+          .map(({ name, count, employees }) => ({ name, count, employees }))
+          .slice(0, 6);
+      } else {
+        group.rows = cashBasketByName(people).slice(0, 6);
+      }
     }
     return groups.filter((g) => g.rows.length > 0);
-  }, [filtered]);
+  }, [filtered, scopeFilter]);
 
   if (selected) {
     return (
       <EmployeeDetail
         employee={selected}
         impactFilter={impactFilter}
+        scopeFilter={scopeFilter}
         onBack={() => setSelectedCode(null)}
       />
     );
@@ -358,18 +428,24 @@ export const ActivitiesView = () => {
           <div className="rounded-xl border border-line/80 bg-surface-muted/40 px-3 py-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs text-ink-muted">Udział koszyka kasowego w filtrze</p>
+                <p className="text-xs text-ink-muted">
+                  {scopeFilter === 'ZAJECIA'
+                    ? 'Udział zajęć (nazwa) w filtrze'
+                    : 'Udział koszyka kasowego w filtrze'}
+                </p>
                 <p className="mt-1 text-xl font-semibold tabular text-ink">
-                  {formatPercent(totals.cashShare, 1)}
+                  {formatPercent(scopeFilter === 'ZAJECIA' ? totals.zajeciaShare : totals.cashShare, 1)}
                 </p>
                 <p className="mt-0.5 text-[11px] tabular text-ink-muted">
-                  {formatInteger(totals.cash)} kasowych · {formatInteger(totals.other)} pozostałych
+                  {scopeFilter === 'ZAJECIA'
+                    ? `${formatInteger(totals.zajecia)} zajęć · ${formatInteger(totals.sum - totals.zajecia)} innych`
+                    : `${formatInteger(totals.cash)} kasowych · ${formatInteger(totals.other)} pozostałych`}
                 </p>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CASH_COLOR }} />
-                  kasowe
+                  {scopeFilter === 'ZAJECIA' ? 'zajęcia' : 'kasowe'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: OTHER_COLOR }} />
@@ -378,7 +454,9 @@ export const ActivitiesView = () => {
               </div>
             </div>
             <div className="mt-3">
-              <DualShareBar cashShare={totals.cashShare} />
+              <DualShareBar
+                cashShare={scopeFilter === 'ZAJECIA' ? totals.zajeciaShare : totals.cashShare}
+              />
             </div>
           </div>
 
@@ -388,6 +466,18 @@ export const ActivitiesView = () => {
             options={REGION_FILTERS}
             value={regionFilter}
             onChange={setRegionFilter}
+          />
+
+          <Segmented
+            ariaLabel="Zakres czynności — pełny lub tylko zajęcia"
+            size="sm"
+            options={SCOPE_FILTERS}
+            value={scopeFilter}
+            onChange={(next) => {
+              setScopeFilter(next);
+              if (next === 'ZAJECIA' && rankMode !== 'zajecia') setRankMode('zajecia');
+              if (next === 'ALL' && rankMode === 'zajecia') setRankMode('cashShare');
+            }}
           />
 
           <Segmented
@@ -417,6 +507,7 @@ export const ActivitiesView = () => {
               size="sm"
               options={[
                 { value: 'cashShare', label: 'Wg udziału kasowego' },
+                { value: 'zajecia', label: 'Wg liczby zajęć' },
                 { value: 'total', label: 'Wg sumy czynności' },
               ]}
               value={rankMode}
@@ -428,7 +519,11 @@ export const ActivitiesView = () => {
             <Field
               label="Rodzaj czynności"
               htmlFor="activity-leaderboard"
-              hint="Domyślnie koszyk kasowy · filtr kasowe/pozostałe zawęża listę"
+              hint={
+                scopeFilter === 'ZAJECIA'
+                  ? 'Tylko nazwy z „zajęcie” · osobno od koszyka kasowego'
+                  : 'Domyślnie koszyk kasowy · filtr kasowe/pozostałe zawęża listę'
+              }
             >
               <Select
                 id="activity-leaderboard"
@@ -517,16 +612,25 @@ export const ActivitiesView = () => {
         <Card>
           <CardHeader
             title={
-              rankMode === 'cashShare'
-                ? 'Pracownicy wg udziału koszyka kasowego'
-                : 'Pracownicy wg sumy czynności'
+              rankMode === 'zajecia' || scopeFilter === 'ZAJECIA'
+                ? 'Pracownicy wg liczby zajęć'
+                : rankMode === 'cashShare'
+                  ? 'Pracownicy wg udziału koszyka kasowego'
+                  : 'Pracownicy wg sumy czynności'
             }
-            subtitle="Pasek: kasowe (zielony) vs pozostałe · kliknij osobę"
+            subtitle={
+              scopeFilter === 'ZAJECIA' || rankMode === 'zajecia'
+                ? 'Pasek: zajęcia (zielony) vs pozostałe · kliknij osobę'
+                : 'Pasek: kasowe (zielony) vs pozostałe · kliknij osobę'
+            }
             icon={<Coins size={16} />}
           />
           <ul className="divide-y divide-line/70 px-2 pb-2 sm:px-3">
             {filtered.map((emp, index) => {
               const shareOfFilter = totals.sum > 0 ? (emp.total / totals.sum) * 100 : 0;
+              const empZajecia = zajecieCount(emp);
+              const zajeciaShare = emp.total > 0 ? (empZajecia / emp.total) * 100 : 0;
+              const showZajecia = scopeFilter === 'ZAJECIA' || rankMode === 'zajecia';
               return (
                 <li key={emp.code}>
                   <button
@@ -553,7 +657,9 @@ export const ActivitiesView = () => {
                             </Badge>
                           </div>
                           <p className="mt-0.5 text-[11px] text-ink-muted">
-                            kasowe {formatInteger(emp.cash)} · pozostałe {formatInteger(emp.other)}
+                            {showZajecia
+                              ? `zajęcia ${formatInteger(empZajecia)} · inne ${formatInteger(emp.total - empZajecia)}`
+                              : `kasowe ${formatInteger(emp.cash)} · pozostałe ${formatInteger(emp.other)}`}
                             {' · '}
                             {formatPercent(shareOfFilter, 1)} sumy filtra
                           </p>
@@ -561,14 +667,18 @@ export const ActivitiesView = () => {
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-base font-semibold tabular text-ink">
-                          {formatPercent(emp.cashShare, 1)}
+                          {showZajecia
+                            ? formatInteger(empZajecia)
+                            : formatPercent(emp.cashShare, 1)}
                         </p>
                         <p className="text-[11px] tabular text-ink-muted">
-                          {formatInteger(emp.total)} razem
+                          {showZajecia
+                            ? `${formatPercent(zajeciaShare, 1)} · ${formatInteger(emp.total)} razem`
+                            : `${formatInteger(emp.total)} razem`}
                         </p>
                       </div>
                     </div>
-                    <DualShareBar cashShare={emp.cashShare} />
+                    <DualShareBar cashShare={showZajecia ? zajeciaShare : emp.cashShare} />
                   </button>
                 </li>
               );
@@ -581,11 +691,13 @@ export const ActivitiesView = () => {
         <Card>
           <CardHeader
             title={
-              impactFilter === 'CASH'
-                ? 'Koszyk kasowy w filtrze'
-                : impactFilter === 'OTHER'
-                  ? 'Pozostałe czynności w filtrze'
-                  : 'Najczęstsze czynności w filtrze'
+              scopeFilter === 'ZAJECIA'
+                ? 'Tylko zajęcia w filtrze'
+                : impactFilter === 'CASH'
+                  ? 'Koszyk kasowy w filtrze'
+                  : impactFilter === 'OTHER'
+                    ? 'Pozostałe czynności w filtrze'
+                    : 'Najczęstsze czynności w filtrze'
             }
             subtitle="Suma po wybranych osobach · top 12 · bez kwot zł (tylko liczby)"
             icon={<ClipboardList size={16} />}
@@ -633,14 +745,27 @@ export const ActivitiesView = () => {
         <div className="space-y-5">
           <Card>
             <CardHeader
-              title="Porównanie koszyka kasowego między rejonami"
-              subtitle="Udział i liczba czynności kasowych · zł tylko w zakładce Porównanie (serie finansowe)"
+              title={
+                scopeFilter === 'ZAJECIA'
+                  ? 'Porównanie zajęć między rejonami'
+                  : 'Porównanie koszyka kasowego między rejonami'
+              }
+              subtitle={
+                scopeFilter === 'ZAJECIA'
+                  ? 'Nazwy z „zajęcie” · osobno od koszyka kasowego · zł w Porównaniu'
+                  : 'Udział i liczba czynności kasowych · zł tylko w zakładce Porównanie (serie finansowe)'
+              }
               icon={<Coins size={16} />}
             />
             <div className="space-y-4 px-4 pb-4 sm:px-5">
               {regionSummaries.map((row) => {
                 const color =
                   row.key === 'OUT' ? '#64748b' : REGION_COLORS[row.key];
+                const people = filtered.filter((e) => regionKey(e.region) === row.key);
+                const zajecia = people.reduce((sum, emp) => sum + zajecieCount(emp), 0);
+                const zajeciaShare = row.total > 0 ? (zajecia / row.total) * 100 : 0;
+                const share = scopeFilter === 'ZAJECIA' ? zajeciaShare : row.cashShare;
+                const primary = scopeFilter === 'ZAJECIA' ? zajecia : row.cash;
                 return (
                   <div key={row.key} className="space-y-2">
                     <div className="flex items-baseline justify-between gap-3">
@@ -658,21 +783,21 @@ export const ActivitiesView = () => {
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-semibold tabular text-ink">
-                          {formatPercent(row.cashShare, 1)}
+                          {formatPercent(share, 1)}
                         </p>
                         <p className="text-[11px] tabular text-ink-muted">
-                          {formatInteger(row.cash)} / {formatInteger(row.total)}
+                          {formatInteger(primary)} / {formatInteger(row.total)}
                         </p>
                       </div>
                     </div>
-                    <DualShareBar cashShare={row.cashShare} />
+                    <DualShareBar cashShare={share} />
                   </div>
                 );
               })}
               <p className="text-[11px] leading-relaxed text-ink-faint">
-                Wyższy udział kasowy nie oznacza automatycznie wyższych prowizyjnych — to zestawienie
-                liczby czynności. Kwoty prowizyjne / bezprowizyjne / zwroty pochodzą wyłącznie z
-                miesięcznych serii rejonów.
+                {scopeFilter === 'ZAJECIA'
+                  ? '„Tylko zajęcia” liczy nazwy z „zajęcie” — bez wpłat przez zobowiązanego i pobrania należności.'
+                  : 'Wyższy udział kasowy nie oznacza automatycznie wyższych prowizyjnych — to zestawienie liczby czynności. Kwoty prowizyjne / bezprowizyjne / zwroty pochodzą wyłącznie z miesięcznych serii rejonów.'}
               </p>
             </div>
           </Card>
@@ -680,14 +805,26 @@ export const ActivitiesView = () => {
           {regionCashBasket.map((group) => (
             <Card key={group.key}>
               <CardHeader
-                title={`Koszyk kasowy — ${group.label}`}
-                subtitle="Top czynności z wpływem na prowizyjne"
+                title={
+                  scopeFilter === 'ZAJECIA'
+                    ? `Zajęcia — ${group.label}`
+                    : `Koszyk kasowy — ${group.label}`
+                }
+                subtitle={
+                  scopeFilter === 'ZAJECIA'
+                    ? 'Top nazw zawierających „zajęcie”'
+                    : 'Top czynności z wpływem na prowizyjne'
+                }
                 icon={<ClipboardList size={16} />}
               />
               <ul className="divide-y divide-line/70 px-2 pb-3 sm:px-3">
                 {group.rows.map((row, index) => {
                   const summary = regionSummaries.find((s) => s.key === group.key);
-                  const share = summary && summary.cash > 0 ? (row.count / summary.cash) * 100 : 0;
+                  const people = filtered.filter((e) => regionKey(e.region) === group.key);
+                  const zajeciaDenom = people.reduce((sum, emp) => sum + zajecieCount(emp), 0);
+                  const denom =
+                    scopeFilter === 'ZAJECIA' ? zajeciaDenom : summary?.cash ?? 0;
+                  const share = denom > 0 ? (row.count / denom) * 100 : 0;
                   const color =
                     group.key === 'OUT' ? '#64748b' : REGION_COLORS[group.key];
                   return (
@@ -702,7 +839,8 @@ export const ActivitiesView = () => {
                             {formatInteger(row.count)}
                           </p>
                           <p className="text-[11px] text-ink-muted">
-                            {formatPercent(share, 1)} koszyka
+                            {formatPercent(share, 1)}{' '}
+                            {scopeFilter === 'ZAJECIA' ? 'zajęć' : 'koszyka'}
                           </p>
                         </div>
                       </div>

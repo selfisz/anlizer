@@ -339,6 +339,17 @@ const CASH_IMPACT_SET = new Set<string>(CASH_IMPACT_ACTIVITY_NAMES);
 
 export const isCashImpactActivity = (name: string): boolean => CASH_IMPACT_SET.has(name);
 
+/**
+ * Filtr „tylko zajęcia” — nazwa zawiera „zajęcie” (np. Zajęcie rachunku…).
+ * Osobny od koszyka kasowego: nie obejmuje Wpłaty przez zobowiązanego ani Pobrania należności.
+ * Obejmuje też zajęcia poza koszykiem (np. Zajęcie nieruchomości u EXFX).
+ */
+export const isZajecieActivity = (name: string): boolean =>
+  name.toLocaleLowerCase('pl').includes('zajęcie');
+
+export const zajecieCount = (emp: EmployeeActivityReport): number =>
+  emp.activities.reduce((sum, row) => (isZajecieActivity(row.name) ? sum + row.count : sum), 0);
+
 export interface CashImpactBreakdown {
   cash: number;
   other: number;

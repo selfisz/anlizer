@@ -75,6 +75,8 @@ const COLUMNS: ColumnDefinition[] = [
 interface DataTableProps {
   rows: MonthMetrics[];
   region: RegionFilter;
+  /** false = serie już bez kwot EXFX (przełącznik w filtrze). */
+  includeExfx?: boolean;
 }
 
 const cellTone = (column: SortKey, row: MonthMetrics): string => {
@@ -91,7 +93,7 @@ const cellTone = (column: SortKey, row: MonthMetrics): string => {
   return 'text-ink';
 };
 
-export const DataTable = ({ rows, region }: DataTableProps) => {
+export const DataTable = ({ rows, region, includeExfx = true }: DataTableProps) => {
   const [sortKey, setSortKey] = useState<SortKey>('month');
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc');
   const [density, setDensity] = useState<Density>('key');
@@ -166,9 +168,14 @@ export const DataTable = ({ rows, region }: DataTableProps) => {
     <Card>
       <CardHeader
         title="Dane i wskaźniki"
-        subtitle="Widok kluczowy na start. Czerwone / bursztynowe wyróżnienia = wysokie zwroty lub bezprowizyjne. Eksport zawsze zawiera pełny zestaw kolumn."
+        subtitle={
+          includeExfx
+            ? 'Widok kluczowy na start. Czerwone / bursztynowe wyróżnienia = wysokie zwroty lub bezprowizyjne. Eksport zawsze zawiera pełny zestaw kolumn.'
+            : 'Serie bez EXFX (przełącznik w filtrze). Czerwone / bursztynowe wyróżnienia = wysokie zwroty lub bezprowizyjne. Eksport odzwierciedla widok.'
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {!includeExfx ? <Badge tone="amber">bez EXFX</Badge> : null}
             <Segmented
               ariaLabel="Gęstość kolumn"
               size="sm"
