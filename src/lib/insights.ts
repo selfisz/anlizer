@@ -139,8 +139,8 @@ const cashImpactVerdict = (a: RegionQuality, b: RegionQuality): InsightItem | nu
       ? `${REGION_LABELS[higherCashRegion]} łączy wyższy udział kasowy z wyższymi prowizyjnymi`
       : `Koszyk kasowy i prowizyjne rozchodzą się między rejonami`,
     body: aligned
-      ? `Udział czynności kasowych: ${REGION_SHORT[higherCashRegion]} ${formatPercent(higherCash.cashShare, 1)} vs ${REGION_SHORT[lowerCashRegion]} ${formatPercent(lowerCash.cashShare, 1)}. Kierunek zgodny z prowizyjnymi (${formatCurrency(higherFin.aggregate.commission, 0)} w ${REGION_SHORT[higherFin.region]}) — bez przypisywania zł do pojedynczej czynności.`
-      : `Więcej czynności kasowych (udział) ma ${REGION_SHORT[higherCashRegion]} (${formatPercent(higherCash.cashShare, 1)}), a wyższe prowizyjne ${REGION_SHORT[higherFin.region]} (${formatCurrency(higherFin.aggregate.commission, 0)}). Liczby czynności i serie zł mierzą co innego — nie mylić udziału kasowego z wynikiem.`,
+      ? `Udział czynności kasowych: ${REGION_SHORT[higherCashRegion]} ${formatPercent(higherCash.cashShare, 1)} vs ${REGION_SHORT[lowerCashRegion]} ${formatPercent(lowerCash.cashShare, 1)}. Kierunek zgodny z prowizyjnymi (${formatCurrency(higherFin.aggregate.commission, 0)} w ${REGION_SHORT[higherFin.region]}) — bez przypisywania zł do pojedynczej czynności. Wpłaty wierzycielowi po/przed poza koszykiem (0 zł rejonowych).`
+      : `Więcej czynności kasowych (udział) ma ${REGION_SHORT[higherCashRegion]} (${formatPercent(higherCash.cashShare, 1)}), a wyższe prowizyjne ${REGION_SHORT[higherFin.region]} (${formatCurrency(higherFin.aggregate.commission, 0)}). Liczby czynności i serie zł mierzą co innego — nie mylić udziału kasowego z wynikiem. Wpłaty wierzycielowi = sztuka poza sys., nie kwoty rejonu.`,
     region: higherCashRegion,
     priority: 25,
   };

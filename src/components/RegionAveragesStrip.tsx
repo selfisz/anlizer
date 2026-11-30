@@ -22,7 +22,7 @@ interface RegionAveragesStripProps {
 
 /**
  * Średnie rejonowe: czynności kasowe na osobę vs prowizyjne / bezprowizyjne / zwroty.
- * Wpłata do wierzyciela nie wchodzi do koszyka kasowego.
+ * Wpłata wierzycielowi po/przed: poza systemem — tylko sztuka, zero zł rejonowych.
  */
 export const RegionAveragesStrip = ({
   r1,
@@ -132,7 +132,8 @@ export const RegionAveragesStrip = ({
 
         <p className="text-xs leading-relaxed text-ink-muted">
           Koszyk kasowy: zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego (oraz po
-          wyegzekwowaniu). Wpłata do wierzyciela nie daje kasy — poza koszykiem.
+          wyegzekwowaniu). Wpłata wierzycielowi po/przed wszczęciem = poza systemem, niepełne
+          kwoty — tylko sztuka; zero zł rejonowych (prowizyjne / RAZEM / bezprowizyjne).
         </p>
       </div>
     </Card>

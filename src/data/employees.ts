@@ -324,8 +324,9 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
 ];
 
 /**
- * Koszyk kasowy — czynności z wpływem na prowizyjne.
- * „Wpłata … wierzycielowi po/przed wszczęciem” jest świadomie poza koszykiem.
+ * Koszyk kasowy — czynności z wpływem na kwoty rejonu (prowizyjne / RAZEM / bezprowizyjne).
+ * „Wpłata … wierzycielowi po/przed wszczęciem” jest świadomie poza koszykiem:
+ * poza systemem, niepełne kwoty — rejestrujemy tylko sztukę, zero zł rejonowych.
  * „Wpłata po wyegzekwowaniu zaległości” wliczana jako kasowa (brak sprzecznej reguły).
  */
 export const CASH_IMPACT_ACTIVITY_NAMES = [
@@ -344,6 +345,21 @@ export const CASH_IMPACT_ACTIVITY_NAMES = [
 const CASH_IMPACT_SET = new Set<string>(CASH_IMPACT_ACTIVITY_NAMES);
 
 export const isCashImpactActivity = (name: string): boolean => CASH_IMPACT_SET.has(name);
+
+/** Pełne nazwy wpłat wierzycielowi — poza systemem, zero zł rejonowych. */
+export const WPLATA_WIERZYCIELOWI_NAMES = [
+  'Wpłata kwoty przez zobowiązanego wierzycielowi po wszczęciu',
+  'Wpłata kwoty przez zobowiązanego wierzycielowi przed wszczęciem',
+] as const;
+
+/** Krótka etykieta UI: sztuka w rejestrze, zero wpływu na kwoty rejonu. */
+export const ZERO_DEPT_AMOUNT_NOTE = '0 zł · poza sys.';
+
+for (const name of WPLATA_WIERZYCIELOWI_NAMES) {
+  if (CASH_IMPACT_SET.has(name)) {
+    throw new Error(`Wpłata wierzycielowi nie może być w koszyku kasowym: ${name}`);
+  }
+}
 
 /**
  * Filtr „tylko zajęcia” — nazwa zawiera „zajęcie” (np. Zajęcie rachunku…).
@@ -398,9 +414,19 @@ export const cashImpactBreakdown = (emp: EmployeeActivityReport): CashImpactBrea
 /** Automatyczne ustalenie majątku — zaniża % kasowy przy dużym absolutzie (HAZO). */
 export const USTALENIE_MAJATKU_NAME = 'Automatyczne ustalenie majątku zobowiązanego';
 
-/** Wpłaty do wierzyciela — wyglądają jak sukces spłaty, nie budują koszyka kasowego. */
+/**
+ * Wpłaty wierzycielowi po/przed wszczęciem — poza naszym systemem, niepełne kwoty.
+ * Rejestrujemy czynność (sztuki), zero wpływu na prowizyjne, RAZEM, bezprowizyjne i koszyk kasowy.
+ */
 export const isWplataWierzycielowi = (name: string): boolean =>
   name.toLocaleLowerCase('pl').includes('wierzycielowi');
+
+/** Badge wpływu: kasowa | 0 zł · poza sys. | pozostała */
+export const activityImpactBadge = (name: string): string => {
+  if (isCashImpactActivity(name)) return 'kasowa';
+  if (isWplataWierzycielowi(name)) return ZERO_DEPT_AMOUNT_NOTE;
+  return 'pozostała';
+};
 
 export const countActivityByName = (emp: EmployeeActivityReport, name: string): number => {
   const row = emp.activities.find((a) => a.name === name);
@@ -415,7 +441,7 @@ export const countWplatyWierzycielowi = (emp: EmployeeActivityReport): number =>
 
 /**
  * Scorecard osoby (P1.2b): udział + absolut kasowy oraz osobno ustalenia majątku
- * i wpłaty wierzycielowi — bez jednego zwycięzcy „Razem”.
+ * i wpłaty wierzycielowi (sztuki poza sys., 0 zł rejonowych) — bez jednego zwycięzcy „Razem”.
  */
 export interface EmployeeScorecard {
   cash: number;

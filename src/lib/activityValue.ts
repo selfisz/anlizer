@@ -14,7 +14,7 @@ import type { AggregateMetrics, RegionId } from '@/types';
  */
 
 export const ACTIVITY_VALUE_LIMITATION =
-  'Brak zł na czynność w źródle. Pokazujemy tylko most warstwowy: prowizyjne rejonu ÷ sztuki kasowe. To nie jest wycena typu ani osoby.';
+  'Brak zł na czynność w źródle. Most warstwowy: prowizyjne rejonu ÷ sztuki kasowe (bez wpłat wierzycielowi — poza sys., 0 zł rejonowych). To nie jest wycena typu ani osoby.';
 
 export interface PersonValueStub {
   code: string;

@@ -19,7 +19,11 @@ interface PersonalQualityTableProps {
 const COLS: Array<{ key: PersonalQualitySortKey; label: string; hint: string }> = [
   { key: 'cashShare', label: 'Udział kasowy', hint: 'koszyk / razem' },
   { key: 'cash', label: 'Absolut kasowy', hint: 'szt. koszyka' },
-  { key: 'wplatyWierzycielowiShare', label: 'Wierzycielowi', hint: 'udział wpłat do wierzyciela' },
+  {
+    key: 'wplatyWierzycielowiShare',
+    label: 'Wierzycielowi',
+    hint: 'sztuki poza sys. · 0 zł rejonowych',
+  },
   { key: 'ustaleniaShare', label: 'Ustalenia majątku', hint: 'udział automatycznych ustaleń' },
 ];
 
@@ -41,8 +45,9 @@ export const PersonalQualityTable = ({ reports }: PersonalQualityTableProps) => 
       />
       <div className="px-4 pb-4 sm:px-5">
         <p className="mb-3 text-xs leading-relaxed text-ink-muted">
-          HAZO wygląda słabo na % kasowym przez ustalenia; BKZC/BYWT — przez wpłaty wierzycielowi.
-          Sortuj kolumnami; nie ma jednej „najlepszej” osoby.
+          HAZO wygląda słabo na % kasowym przez ustalenia; BKZC/BYWT — przez wpłaty wierzycielowi
+          (poza systemem, 0 zł rejonowych — nie mylić z kasą). Sortuj kolumnami; nie ma jednej
+          „najlepszej” osoby.
         </p>
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">
