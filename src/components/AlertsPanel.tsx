@@ -75,7 +75,7 @@ export const AlertsPanel = ({ alerts, onOpenInTable }: AlertsPanelProps) => {
                   ) : (
                     <p className="mt-1.5 text-[11px] text-ink-faint">Brak wcześniejszych miesięcy w serii.</p>
                   )}
-                  {onOpenInTable ? (
+                  {onOpenInTable && alert.entryId ? (
                     <button
                       type="button"
                       onClick={() => onOpenInTable(alert)}

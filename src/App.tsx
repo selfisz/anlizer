@@ -160,6 +160,7 @@ export const App = () => {
                   periodLabel={periodLabel}
                   sourceEntries={dataset.entries}
                   activityReports={activities.reports}
+                  refunds={refundsStore.refunds}
                   onOpenAlertInTable={openAlertInTable}
                 />
               ) : null}
