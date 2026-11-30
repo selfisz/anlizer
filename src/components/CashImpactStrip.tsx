@@ -77,6 +77,8 @@ export const CashImpactStrip = ({
             ? ` słuchają zakresu Porównania (${monthFrom}–${monthTo}/${year})`
             : ` = wybrany zakres ${year}`}
           . Warstwy nie są zsynchronizowane miesiąc↔miesiąc — to jawna luka modelu, nie błąd filtra.
+          Wpłaty wierzycielowi po/przed wszczęciem nie wchodzą do koszyka: poza systemem, 0 zł
+          rejonowych.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           {(['R1', 'R2'] as const).map((region) => {

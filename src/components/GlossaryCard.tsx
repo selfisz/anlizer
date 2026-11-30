@@ -12,7 +12,11 @@ const TERMS: Array<{ term: string; def: string }> = [
   },
   {
     term: 'Koszyk kasowy',
-    def: 'Czynności z wpływem na kasę: pobranie w urzędzie, wpłaty zobowiązanego / po wyegzekwowaniu, zajęcia (wierzytelności, JPK, papiery, rachunek, ruchomości, wynagrodzenie, ZUS). Wpłata do wierzyciela nie daje kasy.',
+    def: 'Czynności z wpływem na kwoty rejonu: pobranie w urzędzie, wpłaty zobowiązanego / po wyegzekwowaniu, zajęcia (wierzytelności, JPK, papiery, rachunek, ruchomości, wynagrodzenie, ZUS).',
+  },
+  {
+    term: 'Wpłata wierzycielowi (po/przed)',
+    def: 'Poza naszym systemem, niepełne kwoty. Rejestrujemy tylko sztukę czynności — zero wpływu na prowizyjne, RAZEM, bezprowizyjne i koszyk kasowy (nie „bez prowizji”, tylko 0 zł rejonowych).',
   },
   {
     term: 'Zajęcia',
@@ -20,7 +24,7 @@ const TERMS: Array<{ term: string; def: string }> = [
   },
   {
     term: 'Średnia prowizyjna na czynność',
-    def: 'Prowizyjne rejonu ÷ wszystkie czynności (albo ÷ tylko zajęcia). Most warstwowy zł↔sztuki — nie wycena jednej czynności. Ustalenia majątku i wpłaty wierzycielowi rozcieńczają średnią na czynność.',
+    def: 'Prowizyjne rejonu ÷ wszystkie czynności (albo ÷ tylko zajęcia). Most warstwowy zł↔sztuki — nie wycena jednej czynności. Ustalenia majątku i wpłaty wierzycielowi (0 zł rejonowych) rozcieńczają średnią na czynność.',
   },
   {
     term: 'EXFX',

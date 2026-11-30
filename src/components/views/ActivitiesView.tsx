@@ -12,6 +12,7 @@ import {
   DEFAULT_LEADERBOARD_ACTIVITY,
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
+  activityImpactBadge,
   activityMix,
   cashImpactBreakdown,
   employeeScorecard,
@@ -20,6 +21,7 @@ import {
   employeesByTotalDesc,
   hasMonthlyActivityBreakdown,
   isCashImpactActivity,
+  isWplataWierzycielowi,
   isZajecieActivity,
   leaderboardActivityOptions,
   regionKey,
@@ -227,7 +229,7 @@ const EmployeeDetail = ({
                 {formatInteger(scorecard.wplatyWierzycielowi)}
               </p>
               <p className="text-[11px] tabular text-ink-faint">
-                {formatPercent(scorecard.wplatyWierzycielowiShare, 1)} sumy · poza koszykiem
+                {formatPercent(scorecard.wplatyWierzycielowiShare, 1)} sumy · 0 zł · poza sys.
               </p>
             </div>
           </div>
@@ -255,8 +257,9 @@ const EmployeeDetail = ({
           <DualShareBar cashShare={breakdown.cashShare} />
           <p className="text-[11px] leading-relaxed text-ink-faint">
             Scorecard: nie porównuj osób samym „Razem” — HAZO/BKZC mogą mieć niski % kasowy przez
-            ustalenia majątku, a wysoki absolut wpłat wierzycielowi (poza koszykiem). Kasowe =
-            zajęcia, pobranie w urzędzie, wpłata przez zobowiązanego i wpłata po wyegzekwowaniu.
+            ustalenia majątku, a wysoki absolut wpłat wierzycielowi (poza systemem: tylko sztuka,
+            0 zł rejonowych — prowizyjne / RAZEM / bezprowizyjne). Kasowe = zajęcia, pobranie w
+            urzędzie, wpłata przez zobowiązanego i wpłata po wyegzekwowaniu.
             {scopeFilter === 'ZAJECIA'
               ? ' Filtr „tylko zajęcia” liczy wyłącznie nazwy z „zajęcie” — bez wpłat i pobrania.'
               : ''}
@@ -280,8 +283,21 @@ const EmployeeDetail = ({
                     {row.name}
                   </p>
                   <div className="mt-1">
-                    <Badge tone={row.cashImpact ? 'positive' : 'neutral'}>
-                      {row.cashImpact ? 'kasowa' : 'pozostała'}
+                    <Badge
+                      tone={
+                        row.cashImpact
+                          ? 'positive'
+                          : isWplataWierzycielowi(row.name)
+                            ? 'amber'
+                            : 'neutral'
+                      }
+                      title={
+                        isWplataWierzycielowi(row.name)
+                          ? 'Poza systemem, niepełne kwoty — tylko sztuka; zero zł rejonowych'
+                          : undefined
+                      }
+                    >
+                      {activityImpactBadge(row.name)}
                     </Badge>
                   </div>
                 </div>
@@ -593,8 +609,14 @@ export const ActivitiesView = ({
                   >
                     {activityOptions.map((opt) => (
                       <option key={opt.name} value={opt.name}>
-                        {opt.cashImpact ? '● ' : '○ '}
-                        {opt.name} ({opt.count})
+                        {opt.cashImpact
+                          ? '● '
+                          : isWplataWierzycielowi(opt.name)
+                            ? '◇ '
+                            : '○ '}
+                        {opt.name}
+                        {isWplataWierzycielowi(opt.name) ? ' · 0 zł · poza sys.' : ''} (
+                        {opt.count})
                       </option>
                     ))}
                   </Select>
@@ -783,8 +805,21 @@ export const ActivitiesView = ({
                         {row.name}
                       </p>
                       <div className="mt-1">
-                        <Badge tone={row.cashImpact ? 'positive' : 'neutral'}>
-                          {row.cashImpact ? 'kasowa' : 'pozostała'}
+                        <Badge
+                          tone={
+                            row.cashImpact
+                              ? 'positive'
+                              : isWplataWierzycielowi(row.name)
+                                ? 'amber'
+                                : 'neutral'
+                          }
+                          title={
+                            isWplataWierzycielowi(row.name)
+                              ? 'Poza systemem, niepełne kwoty — tylko sztuka; zero zł rejonowych'
+                              : undefined
+                          }
+                        >
+                          {activityImpactBadge(row.name)}
                         </Badge>
                       </div>
                     </div>

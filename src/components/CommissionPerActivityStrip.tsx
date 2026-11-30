@@ -4,6 +4,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import {
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
+  ZERO_DEPT_AMOUNT_NOTE,
   type EmployeeActivityReport,
 } from '@/data/employees';
 import { REGION_COLORS, REGION_SHORT } from '@/data/seed';
@@ -135,10 +136,17 @@ const RegionPanel = ({
               >
                 <span className="min-w-0 flex-1 leading-snug text-ink">
                   {item.name}
-                  {item.dilutes ? (
-                    <span className="ml-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                  {item.note ? (
+                    <span
+                      className="ml-1.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                      title={
+                        item.zeroDeptAmount
+                          ? 'Poza systemem, niepełne kwoty — tylko sztuka; zero wpływu na prowizyjne, RAZEM i bezprowizyjne'
+                          : 'Rozcieńcza średnią zł / czynność'
+                      }
+                    >
                       {' '}
-                      · rozcieńcza
+                      · {item.note}
                     </span>
                   ) : null}
                 </span>
@@ -187,7 +195,9 @@ export const CommissionPerActivityStrip = ({
           {periodNarrowed
             ? ` za zakres Porównania ${monthFrom}–${monthTo}/${year}`
             : ` za wybrany zakres ${year}`}
-          . Ustalenia majątku i wpłaty wierzycielowi nie dają kasy — obniżają średnią na czynność.
+          . Ustalenia majątku obniżają średnią na czynność. Wpłaty wierzycielowi po/przed
+          wszczęciem: poza systemem, niepełne kwoty — tylko sztuka, zero zł rejonowych
+          (prowizyjne / RAZEM / bezprowizyjne).
         </p>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -202,8 +212,9 @@ export const CommissionPerActivityStrip = ({
 
         <p className="text-xs leading-relaxed text-ink-muted">
           Wyższa średnia na zajęcie niż na czynność = w rejonie dużo pracy bez wpływu na kasę.
-          Koszyk kasowy (≈ zł / kasową) liczy zajęcia + pobranie + wpłaty zobowiązanego — bez
-          wpłat wierzycielowi.
+          Koszyk kasowy (≈ zł / kasową) = zajęcia + pobranie + wpłaty zobowiązanego (nie do
+          wierzyciela). Wpłaty wierzycielowi = {ZERO_DEPT_AMOUNT_NOTE} — nie tylko „bez
+          prowizji”, lecz zero zł rejonowych (prowizyjne / RAZEM / bezprowizyjne).
         </p>
       </div>
     </Card>

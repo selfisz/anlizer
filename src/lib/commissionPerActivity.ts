@@ -1,5 +1,6 @@
 import {
   USTALENIE_MAJATKU_NAME,
+  ZERO_DEPT_AMOUNT_NOTE,
   isCashImpactActivity,
   isWplataWierzycielowi,
   isZajecieActivity,
@@ -13,8 +14,15 @@ import type { AggregateMetrics, RegionId } from '@/types';
 export interface NonCashActivityRow {
   name: string;
   count: number;
-  /** Ustalenie majątku / wpłaty wierzycielowi — wyróżnione jako „rozcieńczające”. */
+  /** Ustalenie majątku — rozcieńcza średnią na czynność. */
   dilutes: boolean;
+  /**
+   * Wpłata wierzycielowi: poza systemem, niepełne kwoty —
+   * tylko sztuka, zero zł rejonowych (prowizyjne/RAZEM/bezprowizyjne).
+   */
+  zeroDeptAmount: boolean;
+  /** Krótka etykieta UI (np. „0 zł · poza sys.”) albo null. */
+  note: string | null;
 }
 
 export interface CommissionPerActivityRow {
@@ -48,13 +56,18 @@ const emptyRow = (region: RegionId): Omit<CommissionPerActivityRow, 'commission'
   nonCashTop: [],
 });
 
-const isDiluting = (name: string): boolean =>
-  name === USTALENIE_MAJATKU_NAME || isWplataWierzycielowi(name);
+const isDiluting = (name: string): boolean => name === USTALENIE_MAJATKU_NAME;
+
+const nonCashNote = (name: string): string | null => {
+  if (isWplataWierzycielowi(name)) return ZERO_DEPT_AMOUNT_NOTE;
+  if (name === USTALENIE_MAJATKU_NAME) return 'rozcieńcza';
+  return null;
+};
 
 /**
  * Most warstwowy: prowizyjne rejonu ÷ liczby czynności.
  * Nie jest wyceną pojedynczej czynności — pokazuje, jak „rozcieńczają” średnią
- * ustalenia majątku i wpłaty wierzycielowi.
+ * ustalenia majątku oraz wpłaty wierzycielowi (te drugie: 0 zł rejonowych, poza sys.).
  */
 export const buildCommissionPerActivity = (
   r1: AggregateMetrics,
@@ -88,7 +101,13 @@ export const buildCommissionPerActivity = (
   const finish = (region: RegionId, finance: AggregateMetrics): CommissionPerActivityRow => {
     const b = buckets[region];
     const nonCashTop: NonCashActivityRow[] = [...b.nonCashCounts.entries()]
-      .map(([name, count]) => ({ name, count, dilutes: isDiluting(name) }))
+      .map(([name, count]) => ({
+        name,
+        count,
+        dilutes: isDiluting(name),
+        zeroDeptAmount: isWplataWierzycielowi(name),
+        note: nonCashNote(name),
+      }))
       .sort((a, c) => c.count - a.count || a.name.localeCompare(c.name, 'pl'))
       .slice(0, nonCashLimit);
 

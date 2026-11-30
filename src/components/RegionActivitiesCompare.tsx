@@ -8,6 +8,8 @@ import {
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
   EMPLOYEE_REPORTS,
+  activityImpactBadge,
+  isWplataWierzycielowi,
   isZajecieActivity,
   regionActivityRollups,
   regionKey,
@@ -348,7 +350,7 @@ export const RegionActivitiesCompare = ({
           <p className="text-[11px] leading-relaxed text-ink-faint">
             {zajeciaOnly
               ? 'Filtr widoku: nazwa z „zajęcie”. Ustalenia majątku zostają w danych (wyszukiwanie majątku) — nie wchodzą do tych agregatów.'
-              : 'Kasowe = zajęcia + pobranie + wpłata zobowiązanego + wpłata po wyegzekwowaniu (bez wpłat wierzycielowi). „Tylko zajęcia” = nazwa z „zajęcie”.'}
+              : 'Kasowe = zajęcia + pobranie + wpłata zobowiązanego + wpłata po wyegzekwowaniu. Wpłaty wierzycielowi po/przed = 0 zł rejonowych (poza sys.). „Tylko zajęcia” = nazwa z „zajęcie”.'}
             {totalGap !== null
               ? ` Przewaga sumy: ${REGION_SHORT[totalLeader]} o ${formatSignedPercent(totalGap).replace('+', '')}.`
               : ''}
@@ -562,16 +564,24 @@ export const RegionActivitiesCompare = ({
                                 tone={
                                   row.cashImpact
                                     ? 'positive'
-                                    : isZajecieActivity(row.name)
+                                    : isWplataWierzycielowi(row.name) ||
+                                        isZajecieActivity(row.name)
                                       ? 'amber'
                                       : 'neutral'
+                                }
+                                title={
+                                  isWplataWierzycielowi(row.name)
+                                    ? 'Poza systemem, niepełne kwoty — tylko sztuka; zero zł rejonowych'
+                                    : undefined
                                 }
                               >
                                 {row.cashImpact
                                   ? 'kasowa'
-                                  : isZajecieActivity(row.name)
-                                    ? 'zajęcie'
-                                    : 'pozostała'}
+                                  : isWplataWierzycielowi(row.name)
+                                    ? activityImpactBadge(row.name)
+                                    : isZajecieActivity(row.name)
+                                      ? 'zajęcie'
+                                      : 'pozostała'}
                               </Badge>
                             </div>
                           ) : null}

@@ -8,7 +8,7 @@ import {
 export interface PersonalQualityRow extends EmployeeScorecard {
   code: string;
   region: EmployeeRegion;
-  /** Rankingi 1-based po każdej kolumnie (wyżej = lepiej dla cash; niżej = „ostrożniej” dla wierzyciel/ustalenia). */
+  /** Rankingi 1-based po każdej kolumnie (wyżej = lepiej dla cash; niżej = „ostrożniej” dla wierzyciel 0 zł / ustalenia). */
   rankCashShare: number;
   rankCashAbs: number;
   rankCreditorShare: number;
@@ -46,7 +46,7 @@ export const buildPersonalQualityRows = (
   const byCashAbs = [...base].sort(
     (a, b) => b.cash - a.cash || b.cashShare - a.cashShare || a.code.localeCompare(b.code, 'pl'),
   );
-  /** Wyższy udział wierzycielowi / ustaleń = wyższy „ciężar poza koszykiem” — ranking malejący po udziale. */
+  /** Wyższy udział wierzycielowi (0 zł rejonowych) / ustaleń = „ciężar poza koszykiem” — ranking malejący po udziale. */
   const byCreditor = [...base].sort(
     (a, b) =>
       b.wplatyWierzycielowiShare - a.wplatyWierzycielowiShare ||
