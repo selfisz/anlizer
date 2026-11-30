@@ -10,13 +10,13 @@ import {
   DEFAULT_LEADERBOARD_ACTIVITY,
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
-  EMPLOYEE_REPORTS,
   activityMix,
   cashImpactBreakdown,
   employeeScorecard,
   employeesByActivityDesc,
   employeesByCashShareDesc,
   employeesByTotalDesc,
+  hasMonthlyActivityBreakdown,
   isCashImpactActivity,
   isZajecieActivity,
   leaderboardActivityOptions,
@@ -298,7 +298,11 @@ const EmployeeDetail = ({
   );
 };
 
-export const ActivitiesView = () => {
+interface ActivitiesViewProps {
+  reports: EmployeeActivityReport[];
+}
+
+export const ActivitiesView = ({ reports }: ActivitiesViewProps) => {
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('ALL');
   const [impactFilter, setImpactFilter] = useState<ImpactFilter>('ALL');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('ALL');
@@ -308,9 +312,11 @@ export const ActivitiesView = () => {
   const [activityName, setActivityName] = useState(DEFAULT_LEADERBOARD_ACTIVITY);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
+  const hasMonthly = useMemo(() => hasMonthlyActivityBreakdown(reports), [reports]);
+
   const regionPool = useMemo(
-    () => employeesByTotalDesc().filter((emp) => matchesRegion(emp.region, regionFilter)),
-    [regionFilter],
+    () => employeesByTotalDesc(reports).filter((emp) => matchesRegion(emp.region, regionFilter)),
+    [reports, regionFilter],
   );
 
   const activityOptions = useMemo(() => {
@@ -327,7 +333,7 @@ export const ActivitiesView = () => {
 
   const ranked = useMemo(() => {
     if (rankMode === 'zajecia' || (scopeFilter === 'ZAJECIA' && rankMode === 'total')) {
-      return employeesByTotalDesc()
+      return employeesByTotalDesc(reports)
         .map(withCashImpact)
         .map((emp) => ({ ...emp, zajecia: zajecieCount(emp) }))
         .sort(
@@ -335,9 +341,9 @@ export const ActivitiesView = () => {
             b.zajecia - a.zajecia || b.cashShare - a.cashShare || a.code.localeCompare(b.code, 'pl'),
         );
     }
-    if (rankMode === 'cashShare') return employeesByCashShareDesc();
-    return employeesByTotalDesc().map(withCashImpact);
-  }, [rankMode, scopeFilter]);
+    if (rankMode === 'cashShare') return employeesByCashShareDesc(reports);
+    return employeesByTotalDesc(reports).map(withCashImpact);
+  }, [reports, rankMode, scopeFilter]);
 
   const filtered = useMemo(
     () => ranked.filter((emp) => matchesRegion(emp.region, regionFilter)),
@@ -410,6 +416,9 @@ export const ActivitiesView = () => {
               <h1 className="text-lg font-semibold text-ink">Czynności pracowników</h1>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                 Okres {EMPLOYEE_PERIOD.from}–{EMPLOYEE_PERIOD.to} · koszyk kasowy vs pozostałe
+                {hasMonthly
+                  ? ' · część raportów ma rozkład miesięczny (import/edycja)'
+                  : ' · brak dat miesięcznych w seedzie — dodaj w Dane → Czynności'}
               </p>
             </div>
             {mode !== 'regions' ? (
@@ -786,7 +795,7 @@ export const ActivitiesView = () => {
         </Card>
       ) : null}
 
-      {mode === 'regions' ? <RegionActivitiesCompare reports={EMPLOYEE_REPORTS} /> : null}
+      {mode === 'regions' ? <RegionActivitiesCompare reports={reports} /> : null}
     </div>
   );
 };

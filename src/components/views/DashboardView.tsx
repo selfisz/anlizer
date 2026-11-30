@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown } from 'lucide-react';
+import { ActivityValueStub } from '@/components/ActivityValueStub';
 import { AlertsPanel } from '@/components/AlertsPanel';
+import { BoardPackExport } from '@/components/BoardPackExport';
 import { CashImpactStrip } from '@/components/CashImpactStrip';
 import { ExfxContributionStrip } from '@/components/ExfxContributionStrip';
 import { ExfxSideBySideStrip } from '@/components/ExfxSideBySideStrip';
 import { InsightsPanel } from '@/components/InsightsPanel';
+import { KpiPerspectivesStrip } from '@/components/KpiPerspectivesStrip';
 import { MonthDuelStrip } from '@/components/MonthDuelStrip';
 import { RegionAveragesStrip } from '@/components/RegionAveragesStrip';
 import { RegionDuelBoard } from '@/components/RegionDuelBoard';
+import { YearCoverageStrip } from '@/components/YearCoverageStrip';
 import { ZdpSplitStrip } from '@/components/ZdpSplitStrip';
 import { AnomalyHeatmap } from '@/components/charts/AnomalyHeatmap';
 import { MonthlyTrendChart } from '@/components/charts/MonthlyTrendChart';
@@ -19,6 +23,7 @@ import { ScatterCorrelationChart } from '@/components/charts/ScatterCorrelationC
 import { StructureChart } from '@/components/charts/StructureChart';
 import { VolumeValueChart } from '@/components/charts/VolumeValueChart';
 import { YtdChart } from '@/components/charts/YtdChart';
+import type { EmployeeActivityReport } from '@/data/employees';
 import { buildInsightReport } from '@/lib/insights';
 import type { Analysis } from '@/lib/analysis';
 import type { AlertItem, MetricKey, MonthEntry, ThresholdConfig } from '@/types';
@@ -32,8 +37,10 @@ interface DashboardViewProps {
   year: number;
   monthFrom: number;
   monthTo: number;
+  periodLabel: string;
   /** Serie źródłowe (z EXFX) — do porównania side-by-side. */
   sourceEntries: MonthEntry[];
+  activityReports: EmployeeActivityReport[];
   onOpenAlertInTable?: (alert: AlertItem) => void;
 }
 
@@ -46,7 +53,9 @@ export const DashboardView = ({
   year,
   monthFrom,
   monthTo,
+  periodLabel,
   sourceEntries,
+  activityReports,
   onOpenAlertInTable,
 }: DashboardViewProps) => {
   const { monthly, byRegion, consistency } = analysis;
@@ -95,6 +104,15 @@ export const DashboardView = ({
             </div>
           ) : null}
           <RegionDuelBoard r1={byRegion.R1} r2={byRegion.R2} />
+          <KpiPerspectivesStrip r1={byRegion.R1} r2={byRegion.R2} />
+          <BoardPackExport
+            analysis={analysis}
+            periodLabel={periodLabel}
+            includeExfx={includeExfx}
+            sourceEntries={sourceEntries}
+            year={year}
+          />
+          <YearCoverageStrip entries={sourceEntries} year={year} />
           <ExfxContributionStrip
             year={year}
             monthFrom={monthFrom}
@@ -121,6 +139,7 @@ export const DashboardView = ({
             monthFrom={monthFrom}
             monthTo={monthTo}
             year={year}
+            activityReports={activityReports}
           />
           <CashImpactStrip
             r1={byRegion.R1}
@@ -128,7 +147,9 @@ export const DashboardView = ({
             monthFrom={monthFrom}
             monthTo={monthTo}
             year={year}
+            activityReports={activityReports}
           />
+          <ActivityValueStub reports={activityReports} byRegion={byRegion} />
           <MonthDuelStrip rows={analysis.rows} />
         </>
       ) : (

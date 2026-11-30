@@ -14,9 +14,9 @@ export const VolumeValueChart = ({ data }: VolumeValueChartProps) => {
 
   return (
     <ChartFrame
-      title="Wolumen a wartość jednostkowa"
+      title="Liczba wpłat a wartość jednostkowa"
       subtitle="Słupki to liczba przelewów (ZDP), linia to średnia wartość przelewu (RAZEM / ZDP)."
-      insight="Rozejście się słupków i linii mówi, czy dobry miesiąc wynikał z liczby transakcji, czy z ich wielkości."
+      insight="Rozejście się słupków i linii mówi, czy dobry miesiąc wynikał z liczby wpłat, czy z ich wielkości."
       height={300}
     >
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>

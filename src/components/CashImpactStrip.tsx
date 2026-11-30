@@ -5,6 +5,7 @@ import {
   EMPLOYEE_PERIOD,
   EMPLOYEE_REGION_LABELS,
   regionCashSummaries,
+  type EmployeeActivityReport,
 } from '@/data/employees';
 import { REGION_COLORS, REGION_SHORT } from '@/data/seed';
 import { formatCurrency, formatInteger, formatPercent } from '@/lib/format';
@@ -17,6 +18,7 @@ interface CashImpactStripProps {
   monthFrom: number;
   monthTo: number;
   year: number;
+  activityReports?: EmployeeActivityReport[];
 }
 
 const DualBar = ({ cashShare, color }: { cashShare: number; color: string }) => {
@@ -43,8 +45,9 @@ export const CashImpactStrip = ({
   monthFrom,
   monthTo,
   year,
+  activityReports,
 }: CashImpactStripProps) => {
-  const summaries = regionCashSummaries().filter((s) => s.key === 'R1' || s.key === 'R2');
+  const summaries = regionCashSummaries(activityReports).filter((s) => s.key === 'R1' || s.key === 'R2');
   const byKey = {
     R1: summaries.find((s) => s.key === 'R1')!,
     R2: summaries.find((s) => s.key === 'R2')!,

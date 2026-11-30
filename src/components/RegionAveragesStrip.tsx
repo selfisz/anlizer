@@ -1,7 +1,11 @@
 import { Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { EMPLOYEE_PERIOD, EMPLOYEE_REGION_LABELS } from '@/data/employees';
+import {
+  EMPLOYEE_PERIOD,
+  EMPLOYEE_REGION_LABELS,
+  type EmployeeActivityReport,
+} from '@/data/employees';
 import { REGION_COLORS, REGION_SHORT } from '@/data/seed';
 import { formatCurrency, formatInteger, formatNumber, formatPercent } from '@/lib/format';
 import { buildRegionAverages } from '@/lib/regionAverages';
@@ -13,6 +17,7 @@ interface RegionAveragesStripProps {
   monthFrom: number;
   monthTo: number;
   year: number;
+  activityReports?: EmployeeActivityReport[];
 }
 
 /**
@@ -25,8 +30,9 @@ export const RegionAveragesStrip = ({
   monthFrom,
   monthTo,
   year,
+  activityReports,
 }: RegionAveragesStripProps) => {
-  const averages = buildRegionAverages(r1, r2);
+  const averages = buildRegionAverages(r1, r2, activityReports);
   const periodNarrowed = monthFrom > 1 || monthTo < 11;
 
   return (

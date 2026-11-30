@@ -1,4 +1,5 @@
 import { Info, Monitor, Moon, Smartphone, Sun } from 'lucide-react';
+import { GlossaryCard } from '@/components/GlossaryCard';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Segmented } from '@/components/ui/Segmented';
 import { ThresholdSettings } from '@/components/panels/ThresholdSettings';
@@ -42,6 +43,8 @@ export const SettingsView = ({ thresholds, onThresholdsChange, standalone }: Set
       </Card>
 
       <ThresholdSettings thresholds={thresholds} onChange={onThresholdsChange} />
+
+      <GlossaryCard />
 
       <Card>
         <CardHeader
