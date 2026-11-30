@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { IosInstallTip } from '@/components/layout/IosInstallTip';
 import { MobileTabBar, TABS, TabNav } from '@/components/layout/TabNav';
 import { UpdateToast } from '@/components/layout/UpdateToast';
+import { ActivitiesView } from '@/components/views/ActivitiesView';
 import { DashboardView } from '@/components/views/DashboardView';
 import { DataView } from '@/components/views/DataView';
 import { SettingsView } from '@/components/views/SettingsView';
@@ -26,7 +27,7 @@ const DEFAULT_FILTER: FilterState = {
   metric: 'total',
 };
 
-const FILTER_HIDDEN: ViewId[] = ['dane', 'ustawienia'];
+const FILTER_HIDDEN: ViewId[] = ['dane', 'czynnosci', 'ustawienia'];
 
 export const App = () => {
   const { theme, preference, setPreference, toggleTheme } = useTheme();
@@ -135,6 +136,7 @@ export const App = () => {
                   onReset={dataset.resetToSeed}
                 />
               ) : null}
+              {view === 'czynnosci' ? <ActivitiesView /> : null}
               {view === 'ustawienia' ? (
                 <SettingsView
                   thresholds={dataset.thresholds}

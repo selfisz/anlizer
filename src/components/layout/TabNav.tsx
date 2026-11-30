@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Database, LayoutDashboard, Settings, Table2 } from 'lucide-react';
+import { ClipboardList, Database, LayoutDashboard, Settings, Table2 } from 'lucide-react';
 import type { ViewId } from '@/types';
 
 interface TabDefinition {
@@ -12,6 +12,7 @@ export const TABS: TabDefinition[] = [
   { id: 'dashboard', label: 'Porównanie', icon: LayoutDashboard },
   { id: 'tabela', label: 'Tabela', icon: Table2 },
   { id: 'dane', label: 'Dane', icon: Database },
+  { id: 'czynnosci', label: 'Czynności', icon: ClipboardList },
   { id: 'ustawienia', label: 'Ustawienia', icon: Settings },
 ];
 
@@ -65,17 +66,17 @@ export const MobileTabBar = ({ active, onChange }: TabNavProps) => (
               onClick={() => onChange(tab.id)}
               aria-current={isActive ? 'page' : undefined}
               className={clsx(
-                'no-tap-highlight flex min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10px] font-medium transition-all duration-200',
+                'no-tap-highlight flex min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0 py-1 text-[9px] font-medium transition-all duration-200 sm:text-[10px]',
                 isActive ? 'text-brand-700 dark:text-brand-300' : 'text-ink-faint',
               )}
             >
               <span
                 className={clsx(
-                  'flex h-7 w-11 items-center justify-center rounded-full transition-all duration-200',
+                  'flex h-7 w-9 items-center justify-center rounded-full transition-all duration-200 sm:w-11',
                   isActive && 'scale-105 bg-brand-500/14',
                 )}
               >
-                <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
+                <Icon size={17} strokeWidth={isActive ? 2.5 : 2} />
               </span>
               <span className={clsx(isActive && 'font-semibold')}>{tab.label}</span>
             </button>
