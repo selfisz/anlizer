@@ -317,8 +317,70 @@ export const EMPLOYEE_REPORTS: EmployeeActivityReport[] = [
   }),
 ];
 
+/**
+ * Koszyk kasowy — czynności z wpływem na prowizyjne.
+ * „Wpłata … wierzycielowi po/przed wszczęciem” jest świadomie poza koszykiem.
+ * „Wpłata po wyegzekwowaniu zaległości” wliczana jako kasowa (brak sprzecznej reguły).
+ */
+export const CASH_IMPACT_ACTIVITY_NAMES = [
+  'Pobranie należności w urzędzie',
+  'Wpłata kwoty przez zobowiązanego',
+  'Wpłata po wyegzekwowaniu zaległości',
+  'Zajęcie innych wierzytelności',
+  'Zajęcie innych wierzytelności - JPK',
+  'Zajęcie praw z papierów wartościowych zapisanych na rachunku',
+  'Zajęcie rachunku bankowego',
+  'Zajęcie ruchomości',
+  'Zajęcie wynagrodzenia za pracę',
+  'Zajęcie świadczeń z ubezpieczenia społecznego',
+] as const;
+
+const CASH_IMPACT_SET = new Set<string>(CASH_IMPACT_ACTIVITY_NAMES);
+
+export const isCashImpactActivity = (name: string): boolean => CASH_IMPACT_SET.has(name);
+
+export interface CashImpactBreakdown {
+  cash: number;
+  other: number;
+  total: number;
+  cashShare: number;
+  otherShare: number;
+}
+
+export const cashImpactBreakdown = (emp: EmployeeActivityReport): CashImpactBreakdown => {
+  let cash = 0;
+  for (const row of emp.activities) {
+    if (isCashImpactActivity(row.name)) cash += row.count;
+  }
+  const other = emp.total - cash;
+  return {
+    cash,
+    other,
+    total: emp.total,
+    cashShare: emp.total > 0 ? (cash / emp.total) * 100 : 0,
+    otherShare: emp.total > 0 ? (other / emp.total) * 100 : 0,
+  };
+};
+
+export interface EmployeeCashStats extends EmployeeActivityReport {
+  cash: number;
+  other: number;
+  cashShare: number;
+  otherShare: number;
+}
+
+export const withCashImpact = (emp: EmployeeActivityReport): EmployeeCashStats => {
+  const b = cashImpactBreakdown(emp);
+  return { ...emp, cash: b.cash, other: b.other, cashShare: b.cashShare, otherShare: b.otherShare };
+};
+
 export const employeesByTotalDesc = (): EmployeeActivityReport[] =>
   [...EMPLOYEE_REPORTS].sort((a, b) => b.total - a.total || a.code.localeCompare(b.code, 'pl'));
+
+export const employeesByCashShareDesc = (): EmployeeCashStats[] =>
+  EMPLOYEE_REPORTS.map(withCashImpact).sort(
+    (a, b) => b.cashShare - a.cashShare || b.cash - a.cash || a.code.localeCompare(b.code, 'pl'),
+  );
 
 export const findEmployee = (code: string): EmployeeActivityReport | undefined =>
   EMPLOYEE_REPORTS.find((row) => row.code === code);
@@ -341,6 +403,7 @@ export interface ActivityMixRow {
   name: string;
   count: number;
   share: number;
+  cashImpact: boolean;
 }
 
 export const activityMix = (emp: EmployeeActivityReport): ActivityMixRow[] =>
@@ -349,6 +412,7 @@ export const activityMix = (emp: EmployeeActivityReport): ActivityMixRow[] =>
       name: row.name,
       count: row.count,
       share: emp.total > 0 ? (row.count / emp.total) * 100 : 0,
+      cashImpact: isCashImpactActivity(row.name),
     }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pl'));
 
@@ -356,6 +420,7 @@ export interface TeamActivitySummary {
   name: string;
   count: number;
   employees: number;
+  cashImpact: boolean;
 }
 
 export const teamActivityTotals = (reports: EmployeeActivityReport[]): TeamActivitySummary[] => {
@@ -369,6 +434,46 @@ export const teamActivityTotals = (reports: EmployeeActivityReport[]): TeamActiv
     }
   }
   return [...map.entries()]
-    .map(([name, value]) => ({ name, ...value }))
+    .map(([name, value]) => ({ name, ...value, cashImpact: isCashImpactActivity(name) }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pl'));
 };
+
+export interface RegionCashSummary {
+  key: 'R1' | 'R2' | 'OUT';
+  employees: number;
+  total: number;
+  cash: number;
+  other: number;
+  cashShare: number;
+}
+
+export const regionCashSummaries = (
+  reports: EmployeeActivityReport[] = EMPLOYEE_REPORTS,
+): RegionCashSummary[] => {
+  const buckets: Record<'R1' | 'R2' | 'OUT', RegionCashSummary> = {
+    R1: { key: 'R1', employees: 0, total: 0, cash: 0, other: 0, cashShare: 0 },
+    R2: { key: 'R2', employees: 0, total: 0, cash: 0, other: 0, cashShare: 0 },
+    OUT: { key: 'OUT', employees: 0, total: 0, cash: 0, other: 0, cashShare: 0 },
+  };
+  for (const emp of reports) {
+    const key = regionKey(emp.region);
+    const b = cashImpactBreakdown(emp);
+    const bucket = buckets[key];
+    bucket.employees += 1;
+    bucket.total += b.total;
+    bucket.cash += b.cash;
+    bucket.other += b.other;
+  }
+  for (const bucket of Object.values(buckets)) {
+    bucket.cashShare = bucket.total > 0 ? (bucket.cash / bucket.total) * 100 : 0;
+  }
+  return [buckets.R1, buckets.R2, buckets.OUT];
+};
+
+/** Suma koszyka kasowego po nazwach czynności (dla porównania struktury). */
+export const cashBasketByName = (
+  reports: EmployeeActivityReport[],
+): Array<{ name: string; count: number; employees: number }> =>
+  teamActivityTotals(reports)
+    .filter((row) => row.cashImpact)
+    .map(({ name, count, employees }) => ({ name, count, employees }));
