@@ -71,7 +71,7 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
     {
       key: 'transfers',
       label: 'Przelewy (ZDP)',
-      hint: 'liczba przelewów',
+      hint: 'agregat — bez rozbicia wpłaty vs zwroty (niepewność)',
       r1: r1.transfers,
       r2: r2.transfers,
       format: formatInteger,
@@ -79,7 +79,7 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
     {
       key: 'avg',
       label: 'Śr. przelew',
-      hint: 'RAZEM / ZDP',
+      hint: 'RAZEM / ZDP · ZDP może zawierać przelewy zwrotne',
       r1: r1.avgTransfer,
       r2: r2.avgTransfer,
       format: (v) => formatCurrency(v),
@@ -87,7 +87,7 @@ export const RegionDuelBoard = ({ r1, r2 }: RegionDuelBoardProps) => {
     {
       key: 'refundPer',
       label: 'Zwroty / przelew',
-      hint: 'ZWROTY / ZDP',
+      hint: 'ZWROTY / ZDP · mianownik bez rozbicia liniowego',
       r1: r1.refundsPerTransfer,
       r2: r2.refundsPerTransfer,
       format: (v) => formatCurrency(v),

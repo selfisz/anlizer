@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -7,11 +7,13 @@ import type { AlertItem } from '@/types';
 
 interface AlertsPanelProps {
   alerts: AlertItem[];
+  /** Deep-link do wiersza Tabeli (P1.6). */
+  onOpenInTable?: (alert: AlertItem) => void;
 }
 
 const INITIAL_VISIBLE = 5;
 
-export const AlertsPanel = ({ alerts }: AlertsPanelProps) => {
+export const AlertsPanel = ({ alerts, onOpenInTable }: AlertsPanelProps) => {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? alerts : alerts.slice(0, INITIAL_VISIBLE);
   const alertCount = alerts.filter((item) => item.severity === 'alert').length;
@@ -58,10 +60,31 @@ export const AlertsPanel = ({ alerts }: AlertsPanelProps) => {
                     <p className="text-xs text-ink-faint">{alert.monthLabel}</p>
                   </div>
                   <p className="tabular mt-0.5 text-xs text-ink-muted">
-                    Wartość <span className="font-semibold text-ink">{alert.value}</span> przy progu {alert.threshold}
+                    Wartość <span className="font-semibold text-ink">{alert.value}</span> przy progu{' '}
+                    {alert.threshold}
                     {' · '}
                     {alert.note}
                   </p>
+                  {alert.priorMonths.length > 0 ? (
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+                      <span className="font-medium text-ink-muted">3 poprzednie:</span>{' '}
+                      {alert.priorMonths
+                        .map((p) => `${p.monthLabel} ${p.value}`)
+                        .join(' · ')}
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-[11px] text-ink-faint">Brak wcześniejszych miesięcy w serii.</p>
+                  )}
+                  {onOpenInTable ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenInTable(alert)}
+                      className="no-tap-highlight mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-0 text-xs font-medium text-brand-700 transition hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
+                    >
+                      <ExternalLink size={12} />
+                      Otwórz w Tabeli
+                    </button>
+                  ) : null}
                 </div>
               </li>
             ))}

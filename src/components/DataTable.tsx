@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -77,6 +77,9 @@ interface DataTableProps {
   region: RegionFilter;
   /** false = serie już bez kwot EXFX (przełącznik w filtrze). */
   includeExfx?: boolean;
+  /** Wyróżnij wiersz po deep-linku z alertu (P1.6). */
+  highlightEntryId?: string | null;
+  onHighlightHandled?: () => void;
 }
 
 const cellTone = (column: SortKey, row: MonthMetrics): string => {
@@ -93,15 +96,32 @@ const cellTone = (column: SortKey, row: MonthMetrics): string => {
   return 'text-ink';
 };
 
-export const DataTable = ({ rows, region, includeExfx = true }: DataTableProps) => {
+export const DataTable = ({
+  rows,
+  region,
+  includeExfx = true,
+  highlightEntryId = null,
+  onHighlightHandled,
+}: DataTableProps) => {
   const [sortKey, setSortKey] = useState<SortKey>('month');
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc');
   const [density, setDensity] = useState<Density>('key');
+  const highlightRef = useRef<HTMLElement | null>(null);
 
   const visibleColumns = useMemo(
     () => (density === 'key' ? COLUMNS.filter((column) => column.essential) : COLUMNS),
     [density],
   );
+
+  useEffect(() => {
+    if (!highlightEntryId) return;
+    const node = highlightRef.current;
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const timer = window.setTimeout(() => onHighlightHandled?.(), 4000);
+    return () => window.clearTimeout(timer);
+  }, [highlightEntryId, onHighlightHandled, rows]);
 
   const sorted = useMemo(() => {
     const factor = direction === 'asc' ? 1 : -1;
@@ -198,9 +218,11 @@ export const DataTable = ({ rows, region, includeExfx = true }: DataTableProps) 
         {sorted.map((row) => (
           <article
             key={row.id}
+            ref={highlightEntryId === row.id ? (node) => { highlightRef.current = node; } : undefined}
             className={clsx(
               'rounded-2xl border border-line bg-surface-muted/40 p-3.5',
               row.refundRate >= 20 && 'border-rose-500/35',
+              highlightEntryId === row.id && 'ring-2 ring-brand-500/60 bg-brand-500/8',
             )}
           >
             <div className="flex items-center justify-between gap-2">
@@ -299,10 +321,12 @@ export const DataTable = ({ rows, region, includeExfx = true }: DataTableProps) 
             {sorted.map((row, index) => (
               <tr
                 key={row.id}
+                ref={highlightEntryId === row.id ? (node) => { highlightRef.current = node; } : undefined}
                 className={clsx(
                   'border-b border-line/70 transition-colors hover:bg-brand-500/5',
                   index % 2 === 1 && 'bg-surface-muted/25',
                   row.refundRate >= 20 && 'bg-rose-500/[0.06]',
+                  highlightEntryId === row.id && 'bg-brand-500/12 ring-2 ring-inset ring-brand-500/50',
                 )}
               >
                 {visibleColumns.map((column) => (

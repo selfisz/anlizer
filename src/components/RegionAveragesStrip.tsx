@@ -1,6 +1,7 @@
 import { Users } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader } from '@/components/ui/Card';
-import { EMPLOYEE_REGION_LABELS } from '@/data/employees';
+import { EMPLOYEE_PERIOD, EMPLOYEE_REGION_LABELS } from '@/data/employees';
 import { REGION_COLORS, REGION_SHORT } from '@/data/seed';
 import { formatCurrency, formatInteger, formatNumber, formatPercent } from '@/lib/format';
 import { buildRegionAverages } from '@/lib/regionAverages';
@@ -9,14 +10,24 @@ import type { AggregateMetrics, RegionId } from '@/types';
 interface RegionAveragesStripProps {
   r1: AggregateMetrics;
   r2: AggregateMetrics;
+  monthFrom: number;
+  monthTo: number;
+  year: number;
 }
 
 /**
  * Średnie rejonowe: czynności kasowe na osobę vs prowizyjne / bezprowizyjne / zwroty.
  * Wpłata do wierzyciela nie wchodzi do koszyka kasowego.
  */
-export const RegionAveragesStrip = ({ r1, r2 }: RegionAveragesStripProps) => {
+export const RegionAveragesStrip = ({
+  r1,
+  r2,
+  monthFrom,
+  monthTo,
+  year,
+}: RegionAveragesStripProps) => {
   const averages = buildRegionAverages(r1, r2);
+  const periodNarrowed = monthFrom > 1 || monthTo < 11;
 
   return (
     <Card>
@@ -24,8 +35,20 @@ export const RegionAveragesStrip = ({ r1, r2 }: RegionAveragesStripProps) => {
         title="Średnie rejonowe"
         subtitle="Czynności kasowe na osobę · prowizyjne / bezprowizyjne / zwroty (zł z serii miesięcznych)"
         icon={<Users size={16} />}
+        actions={
+          <Badge tone="amber" title="Warstwa czynności nie ma dat miesięcznych">
+            czynności = zawsze I–XI
+          </Badge>
+        }
       />
       <div className="space-y-4 px-4 pb-4 sm:px-5">
+        <p className="text-[11px] leading-relaxed text-ink-muted" role="note">
+          Średnie z czynności: {EMPLOYEE_PERIOD.from}–{EMPLOYEE_PERIOD.to}. Zł z serii
+          {periodNarrowed
+            ? ` za ${monthFrom}–${monthTo}/${year}`
+            : ` za wybrany zakres ${year}`}
+          — most warstw, nie synchronizacja miesięczna.
+        </p>
         <div className="grid gap-4 md:grid-cols-2">
           {(['R1', 'R2'] as const).map((region: RegionId) => {
             const row = averages[region];
